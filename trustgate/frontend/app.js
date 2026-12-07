@@ -426,5 +426,59 @@
     $("#reportPreview").textContent = await res.text();
   });
 
+  // 入口安全沙箱：越权 SQL 攻防演练
+  $$(".sql-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("#sqlSandboxInput").value = btn.dataset.sql;
+      runSqlSandbox();
+    });
+  });
+
+  $("#runSqlSandboxBtn").addEventListener("click", runSqlSandbox);
+
+  async function runSqlSandbox() {
+    const sql = $("#sqlSandboxInput").value.trim();
+    if (!sql) return;
+    const box = $("#sqlSandboxResult");
+    box.classList.remove("hidden");
+    box.innerHTML = "<span style='color:#64748b;'>正在执行入口安全策略校验…</span>";
+    try {
+      const res = await fetch("/api/sql-sandbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sql, open_type: "B" }),
+      });
+      const data = await res.json();
+      if (!data.allowed) {
+        const vHtml = (data.policy_check?.violations || [])
+          .map((v) => `<div><strong>[${escapeHtml(v.rule)}]</strong> ${escapeHtml(v.message)}</div>`)
+          .join("");
+        box.innerHTML = `
+          <div class="sandbox-blocked">
+            <div style="font-weight:600;margin-bottom:4px;">网关红牌拦截（策略档位：${escapeHtml(data.policy_check?.policy_tier || "B 级")}）</div>
+            ${vHtml}
+          </div>
+        `;
+      } else {
+        const cols = data.rows.length > 0 ? Object.keys(data.rows[0]) : [];
+        const tableHtml = cols.length > 0
+          ? `<table class="data-table"><thead><tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead><tbody>${data.rows
+              .map((r) => `<tr>${cols.map((c) => `<td>${escapeHtml(r[c])}</td>`).join("")}</tr>`)
+              .join("")}</tbody></table>`
+          : "<div style='color:#64748b;'>查询放行，命中 0 条记录。</div>";
+        box.innerHTML = `
+          <div class="sandbox-allowed">
+            <div style="font-size:12px;color:#0f2a4a;font-weight:600;margin-bottom:6px;">
+              策略放行（动态脱敏 ${data.masking?.masked_field_count || 0} 类字段 / ${data.masking?.masked_cell_count || 0} 处单元格｜SHA-256: <code>${escapeHtml(data.sha256 || "")}</code>）
+            </div>
+            ${tableHtml}
+          </div>
+        `;
+      }
+    } catch (err) {
+      box.innerHTML = "<div class='sandbox-blocked'>沙箱请求异常，请确认服务正常运行</div>";
+    }
+  }
+
   initApp();
 })();

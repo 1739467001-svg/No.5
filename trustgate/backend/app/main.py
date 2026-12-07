@@ -44,6 +44,55 @@ class SuggestionItem(BaseModel):
     recommendation: str
 
 
+class SqlSandboxRequest(BaseModel):
+    sql: str
+    open_type: str = "B"
+
+
+@app.post("/api/sql-sandbox")
+def run_sql_sandbox(req: SqlSandboxRequest) -> Dict[str, Any]:
+    from .policy_engine import apply_row_masking, inspect_sql_security
+
+    sec = inspect_sql_security(req.sql, open_type=req.open_type)
+    if not sec["allowed"]:
+        return {
+            "allowed": False,
+            "policy_check": sec,
+            "rows": [],
+            "masking": None,
+            "sha256": None,
+            "timestamp": catalog.get_utc_timestamp(),
+        }
+    try:
+        rows, sha = catalog.execute_readonly_sql(req.sql)
+        masked = apply_row_masking(rows, open_type=req.open_type)
+        return {
+            "allowed": True,
+            "policy_check": sec,
+            "rows": masked["masked_rows"],
+            "masking": {
+                "masked_field_count": masked["masked_field_count"],
+                "masked_cell_count": masked["masked_cell_count"],
+                "field_diffs": masked["field_diffs"],
+            },
+            "sha256": sha,
+            "timestamp": catalog.get_utc_timestamp(),
+        }
+    except Exception as exc:
+        return {
+            "allowed": False,
+            "policy_check": {
+                **sec,
+                "allowed": False,
+                "violations": [{"rule": "RULE_SQL_SYNTAX_ERROR", "severity": "MEDIUM", "message": f"SQL 执行异常：{exc}"}],
+            },
+            "rows": [],
+            "masking": None,
+            "sha256": None,
+            "timestamp": catalog.get_utc_timestamp(),
+        }
+
+
 @app.get("/api/health")
 def health_check() -> Dict[str, Any]:
     return {
@@ -131,10 +180,6 @@ def mcp_rpc_endpoint(payload: Dict[str, Any]) -> Dict[str, Any]:
     return handle_mcp_rpc(payload)
 
 
-# Serve static frontend directly when running without Nginx
+# Serve static frontend directly at root when running without Nginx
 if FRONTEND_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
-
-    @app.get("/")
-    def serve_index() -> FileResponse:
-        return FileResponse(str(FRONTEND_DIR / "index.html"))
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

@@ -229,6 +229,26 @@
             <div class="code-label"><span>实时 MCP JSON-RPC 返回结果</span></div>
             <pre class="code-block" id="mcpTestResult"></pre>
           </div>
+
+          <!-- 入口安全沙箱：越权 SQL 攻防演练台 -->
+          <div class="sandbox-box">
+            <div class="card-head-row" style="margin-bottom:10px;">
+              <div>
+                <h3 class="panel-title">入口安全沙箱 · 越权 SQL 攻防演练</h3>
+                <p class="panel-subtitle">现场测试网关对 SELECT *、注入攻击的拦截，以及受限查询的自动脱敏</p>
+              </div>
+            </div>
+            <div class="scenario-group" style="margin-bottom:8px;">
+              <button class="scenario-btn sql-preset-btn" data-sql="SELECT * FROM hz_med_pharmacies WHERE district = '西湖区'">测试：SELECT * 越权导出</button>
+              <button class="scenario-btn sql-preset-btn" data-sql="DROP TABLE hz_medical_institutions;">测试：高危写入注入</button>
+              <button class="scenario-btn sql-preset-btn" data-sql="SELECT pharmacy_name, manager_name, contact_phone, address FROM hz_med_pharmacies LIMIT 3">测试：合规查询 + 动态脱敏</button>
+            </div>
+            <textarea id="sqlSandboxInput" class="sql-textarea" rows="3">SELECT * FROM hz_med_pharmacies WHERE district = '西湖区'</textarea>
+            <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+              <button class="btn-primary" id="runSqlSandboxBtn" style="height:34px;">执行沙箱检测</button>
+            </div>
+            <div id="sqlSandboxResult" class="sandbox-result hidden"></div>
+          </div>
         </div>
 
         <!-- 右侧：一键生成合规说明与公共数据优化建议 -->

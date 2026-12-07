@@ -895,6 +895,52 @@ body {
   z-index: 200;
 }
 
+.sandbox-box {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.sql-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+  resize: vertical;
+  outline: none;
+}
+
+.sql-textarea:focus {
+  border-color: var(--blue-accent);
+  background: #ffffff;
+}
+
+.sandbox-result {
+  margin-top: 10px;
+}
+
+.sandbox-blocked {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sandbox-allowed {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  overflow-x: auto;
+}
+
 @media (max-width: 960px) {
   .compare-grid,
   .integration-grid {

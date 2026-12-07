@@ -63,7 +63,7 @@ def generate_public_data_suggestions(custom_items: List[Dict[str, Any]] | None =
     return f"""# 公共数据应用与目录治理优化建议（特别建议奖申报材料）
 
 > 生成时间：{ts}  
-> 提交团队：「数盾 · TrustGate」团队（赛道三）
+> 提交队伍：No.5（成员：许恒、陈俊烨｜赛道三）
 
 在基于 `https://hzdata.coze.site`（共 {catalog.official_total_tables:,} 张表）研发 AI 可信调用与事实验证网关的过程中，我们通过自动化体检引擎发现了以下共性痛点，特提出可落地的目录优化建议：
 
