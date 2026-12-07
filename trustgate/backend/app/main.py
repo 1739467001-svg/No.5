@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from .config import DATA_MODE, FRONTEND_DIR, HZDATA_BASE_URL, PUBLIC_BASE_URL
+from .data_catalog import catalog
+from .mcp_server import MCP_TOOLS, handle_mcp_rpc
+from .report_generator import generate_compliance_report, generate_public_data_suggestions
+from .verifier import PRESET_SCENARIOS, run_verification
+
+app = FastAPI(
+    title="数盾 · TrustGate — 公共数据 AI 可信调用与事实验证网关",
+    version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# In-memory session store for collected public data optimization suggestions
+collected_suggestions: List[Dict[str, Any]] = []
+
+
+class VerifyRequest(BaseModel):
+    query: str
+    scenario_id: Optional[str] = None
+    data_mode: str = "hybrid"
+
+
+class SuggestionItem(BaseModel):
+    sourceCode: str
+    title: str
+    issue: str
+    recommendation: str
+
+
+@app.get("/api/health")
+def health_check() -> Dict[str, Any]:
+    return {
+        "status": "ok",
+        "service": "trustgate-backend",
+        "data_mode": DATA_MODE,
+        "hzdata_base_url": HZDATA_BASE_URL,
+        "official_total_tables": catalog.official_total_tables,
+        "local_snapshot_tables": len(catalog.tables),
+        "public_base_url": PUBLIC_BASE_URL,
+    }
+
+
+@app.get("/api/scenarios")
+def list_scenarios() -> Dict[str, Any]:
+    return {
+        "scenarios": PRESET_SCENARIOS,
+        "official_total_tables": catalog.official_total_tables,
+        "dataset_note": catalog.dataset_note,
+    }
+
+
+@app.get("/api/catalog")
+async def get_catalog(
+    page: int = Query(1, ge=1),
+    size: int = Query(10, ge=1, le=50),
+    source: str = Query("snapshot"),
+) -> Dict[str, Any]:
+    if source == "live":
+        return await catalog.fetch_live_catalog(page=page, size=size)
+    return {
+        "mode": "snapshot",
+        "total": catalog.official_total_tables,
+        "records": catalog.list_local_tables(),
+    }
+
+
+@app.post("/api/verify")
+def verify_query(req: VerifyRequest) -> Dict[str, Any]:
+    return run_verification(
+        query=req.query,
+        scenario_id=req.scenario_id,
+        data_mode=req.data_mode,
+    )
+
+
+@app.get("/api/suggestions")
+def list_suggestions() -> Dict[str, Any]:
+    return {"items": collected_suggestions, "count": len(collected_suggestions)}
+
+
+@app.post("/api/suggestions")
+def add_suggestion(item: SuggestionItem) -> Dict[str, Any]:
+    payload = item.model_dump()
+    if not any(x["sourceCode"] == payload["sourceCode"] and x["issue"] == payload["issue"] for x in collected_suggestions):
+        collected_suggestions.append(payload)
+    return {"status": "added", "count": len(collected_suggestions), "items": collected_suggestions}
+
+
+@app.get("/api/reports/compliance")
+def get_compliance_report(download: bool = False) -> PlainTextResponse:
+    content = generate_compliance_report()
+    headers = {}
+    if download:
+        headers["Content-Disposition"] = 'attachment; filename="trustgate_compliance_report.md"'
+    return PlainTextResponse(content=content, media_type="text/markdown; charset=utf-8", headers=headers)
+
+
+@app.get("/api/reports/suggestions")
+def get_suggestions_report(download: bool = False) -> PlainTextResponse:
+    content = generate_public_data_suggestions(collected_suggestions)
+    headers = {}
+    if download:
+        headers["Content-Disposition"] = 'attachment; filename="public_data_suggestions.md"'
+    return PlainTextResponse(content=content, media_type="text/markdown; charset=utf-8", headers=headers)
+
+
+@app.get("/mcp/tools")
+def mcp_list_tools() -> Dict[str, Any]:
+    return {"server": "trustgate-mcp-server", "protocol": "2024-11-05", "tools": MCP_TOOLS}
+
+
+@app.post("/mcp/rpc")
+def mcp_rpc_endpoint(payload: Dict[str, Any]) -> Dict[str, Any]:
+    return handle_mcp_rpc(payload)
+
+
+# Serve static frontend directly when running without Nginx
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+
+    @app.get("/")
+    def serve_index() -> FileResponse:
+        return FileResponse(str(FRONTEND_DIR / "index.html"))

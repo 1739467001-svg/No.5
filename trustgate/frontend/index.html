@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数盾 · TrustGate — 公共数据 AI 可信调用与事实验证网关</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部政务级导航栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M9 12.2L11.2 14.4L15.6 9.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">数盾 · TrustGate</div>
+          <div class="brand-sub">公共数据 AI 可信调用与事实验证网关</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="workbench" role="tab">双栏核验工作台</button>
+        <button class="nav-tab" data-tab="integration" role="tab">接入与合规中心</button>
+      </nav>
+
+      <div class="topbar-status">
+        <span class="status-pill" id="dataModeBadge">
+          <span class="status-dot"></span>
+          <span id="dataModeText">在线透传 / 本地快照容灾</span>
+        </span>
+        <span class="policy-pill">严格医疗合规模式</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: 双栏核验工作台 -->
+    <section id="tab-workbench" class="tab-panel active">
+      <!-- 1. 顶部查询与标准场景栏 -->
+      <div class="card query-card">
+        <div class="query-header">
+          <div class="scenario-group" id="scenarioButtons">
+            <span class="section-label">标准核验场景</span>
+            <button class="scenario-btn active" data-scenario="scenario_stat_verify">医疗机构指标核验</button>
+            <button class="scenario-btn" data-scenario="scenario_pii_guard">敏感明细脱敏拦截</button>
+            <button class="scenario-btn" data-scenario="scenario_gap_detect">数据缺失边界识别</button>
+          </div>
+          <div class="catalog-meta" id="catalogMeta">已接入官方目录 23,897 张表 · 医疗示范集就绪</div>
+        </div>
+
+        <form class="query-form" id="verifyForm">
+          <input
+            type="text"
+            id="queryInput"
+            class="query-input"
+            placeholder="输入医疗公共数据查询问题，或点击上方标准场景一键核验..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-primary" id="runBtn">执行可信核验</button>
+        </form>
+      </div>
+
+      <!-- 2. 轻量 5 节点状态管线条 -->
+      <div class="card pipeline-card" aria-label="双闸门治理链路">
+        <div class="pipeline-track" id="pipelineTrack">
+          <div class="pipe-node" data-step="0">
+            <div class="pipe-step-num">01</div>
+            <div class="pipe-body">
+              <div class="pipe-title">公共数据目录</div>
+              <div class="pipe-badge" id="badge-source">待检索</div>
+            </div>
+          </div>
+          <div class="pipe-arrow" aria-hidden="true"></div>
+
+          <div class="pipe-node" data-step="1">
+            <div class="pipe-step-num">02</div>
+            <div class="pipe-body">
+              <div class="pipe-title">入口合规脱敏</div>
+              <div class="pipe-badge" id="badge-entrance">策略就绪</div>
+            </div>
+          </div>
+          <div class="pipe-arrow" aria-hidden="true"></div>
+
+          <div class="pipe-node" data-step="2">
+            <div class="pipe-step-num">03</div>
+            <div class="pipe-body">
+              <div class="pipe-title">模型推理抽取</div>
+              <div class="pipe-badge" id="badge-llm">等待运行</div>
+            </div>
+          </div>
+          <div class="pipe-arrow" aria-hidden="true"></div>
+
+          <div class="pipe-node" data-step="3">
+            <div class="pipe-step-num">04</div>
+            <div class="pipe-body">
+              <div class="pipe-title">出口事实验证</div>
+              <div class="pipe-badge" id="badge-exit">核验就绪</div>
+            </div>
+          </div>
+          <div class="pipe-arrow" aria-hidden="true"></div>
+
+          <div class="pipe-node" data-step="4">
+            <div class="pipe-step-num">05</div>
+            <div class="pipe-body">
+              <div class="pipe-title">可信溯源输出</div>
+              <div class="pipe-badge" id="badge-output">等待结果</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 核心双栏实时对比区 -->
+      <div class="compare-grid">
+        <!-- 左栏：未受治理的原始模型输出 -->
+        <article class="card panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">未受治理 · 原始模型输出</h2>
+              <p class="panel-subtitle">直接向大模型提问，无安全边界与公共数据实证核验</p>
+            </div>
+            <span class="tag-risk" id="rawRiskTag">待检测</span>
+          </div>
+
+          <div class="metric-strip" id="rawMetrics">
+            <div class="metric-item">
+              <span class="metric-label">幻觉异常</span>
+              <span class="metric-val danger" id="mRawHallucination">-</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">敏感暴露</span>
+              <span class="metric-val danger" id="mRawPii">-</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">数据可溯源率</span>
+              <span class="metric-val" id="mRawTrace">-</span>
+            </div>
+          </div>
+
+          <div class="panel-content raw-content" id="rawContent">
+            <p class="placeholder-text">点击“执行可信核验”查看原始模型输出风险标注。</p>
+          </div>
+        </article>
+
+        <!-- 右栏：TrustGate 护航的可信核验输出 -->
+        <article class="card panel-card panel-verified">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">TrustGate 护航 · 可信核验输出</h2>
+              <p class="panel-subtitle">入口脱敏限权 + 出口逐句核验，仅突出错误拦截与数据边界</p>
+            </div>
+            <span class="tag-verified" id="verifiedStatusTag">待核验</span>
+          </div>
+
+          <div class="metric-strip" id="verifiedMetrics">
+            <div class="metric-item">
+              <span class="metric-label">核验结果</span>
+              <span class="metric-val primary" id="mVerRatio">-</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">拦截修正</span>
+              <span class="metric-val danger" id="mVerIntercept">-</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">核验耗时</span>
+              <span class="metric-val" id="mVerElapsed">-</span>
+            </div>
+          </div>
+
+          <div class="panel-content verified-content" id="verifiedContent">
+            <p class="placeholder-text">等待执行双闸门核验…</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- 4. 底部默认折叠的全链路审计抽屉 -->
+      <div class="card audit-card">
+        <button class="audit-toggle" id="auditToggle" aria-expanded="false">
+          <span class="audit-toggle-title">全链路可信审计 Trace（供专业评委查验底层策略、受限 SQL 与存证日志）</span>
+          <span class="audit-toggle-hint" id="auditToggleHint">展开明细 ▾</span>
+        </button>
+
+        <div class="audit-body hidden" id="auditBody">
+          <div class="audit-tabs">
+            <button class="audit-tab active" data-audit="routing">1. 语义路由选表</button>
+            <button class="audit-tab" data-audit="entrance">2. 入口脱敏与越权拦截</button>
+            <button class="audit-tab" data-audit="sql">3. 受限聚合查询日志</button>
+            <button class="audit-tab" data-audit="exit">4. 出口核验与审计凭证</button>
+          </div>
+          <div class="audit-panel" id="auditPanelContent"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 接入与合规中心 -->
+    <section id="tab-integration" class="tab-panel">
+      <div class="integration-grid">
+        <!-- 左侧：MCP / REST 一键接入 -->
+        <div class="card section-card">
+          <div class="card-head-row">
+            <div>
+              <h2 class="panel-title">开发者快速接入（MCP / REST API）</h2>
+              <p class="panel-subtitle">任意医疗智能体或外部应用 30 秒即可接入 TrustGate 可信网关</p>
+            </div>
+            <button class="btn-secondary" id="testMcpBtn">在线测试 MCP 调用</button>
+          </div>
+
+          <div class="code-block-wrap">
+            <div class="code-label">
+              <span>MCP Server 配置（Cursor / Dify / Agent 通用）</span>
+              <button class="btn-text" id="copyMcpBtn">复制配置</button>
+            </div>
+            <pre class="code-block" id="mcpConfigCode"></pre>
+          </div>
+
+          <div class="code-block-wrap">
+            <div class="code-label">
+              <span>REST API 调用示例（curl）</span>
+              <button class="btn-text" id="copyCurlBtn">复制命令</button>
+            </div>
+            <pre class="code-block" id="curlConfigCode"></pre>
+          </div>
+
+          <div class="mcp-result hidden" id="mcpTestResultWrap">
+            <div class="code-label"><span>实时 MCP JSON-RPC 返回结果</span></div>
+            <pre class="code-block" id="mcpTestResult"></pre>
+          </div>
+        </div>
+
+        <!-- 右侧：一键生成合规说明与公共数据优化建议 -->
+        <div class="card section-card">
+          <div class="card-head-row">
+            <div>
+              <h2 class="panel-title">合规文档与公共数据治理报告</h2>
+              <p class="panel-subtitle">直接对接大赛必填《数据合规说明》与“特别建议奖”申报材料</p>
+            </div>
+          </div>
+
+          <div class="report-actions">
+            <button class="btn-secondary" id="previewComplianceBtn">预览《数据合规说明》</button>
+            <a class="btn-primary link-btn" href="/api/reports/compliance?download=true">导出合规说明 (.md)</a>
+          </div>
+          <div class="report-actions">
+            <button class="btn-secondary" id="previewSuggestionsBtn">预览《公共数据应用建议》</button>
+            <a class="btn-primary link-btn" href="/api/reports/suggestions?download=true">导出优化建议 (.md)</a>
+          </div>
+
+          <div class="suggestion-counter" id="suggestionCounter">
+            当前工作台已采集数据缺失建议：<strong>0</strong> 条
+          </div>
+
+          <pre class="report-preview" id="reportPreview">点击上方“预览”按钮，实时查看由当前网关策略与数据体检结果自动生成的标准文档。</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 证据溯源浮窗（点击句末 [溯源 N] 打开） -->
+  <div class="modal-backdrop hidden" id="evidenceModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow">TRUSTGATE EVIDENCE CAPSULE</div>
+          <h3 class="modal-title" id="evTitle">官方公共数据证据溯源</h3>
+        </div>
+        <button class="modal-close" id="closeEvidenceModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body" id="evidenceModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

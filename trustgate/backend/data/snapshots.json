@@ -1,0 +1,97 @@
+{
+  "dataset_note": "预置医疗公共数据核验示范集（严格遵循 hzdata.coze.site 目录字段规范，支持自动加载 data_probe/medical_samples/ 下的实拉数据与在线透传）",
+  "tables": [
+    {
+      "sourceCode": "S330100MED20240118000101",
+      "resourceId": "hz-med-inst-001",
+      "title": "杭州市医疗卫生机构执业登记与等级名录",
+      "provider": "杭州市卫生健康委员会",
+      "description": "杭州市辖区内经卫健部门核准登记的各级医疗卫生机构基础信息，含机构名称、医院等级、机构性质、所属区县、发热门诊开设情况及核定床位数。",
+      "instruction": "包含机构名称、医院等级、机构性质、所属区县、发热门诊、核定床位数、登记联系电话、详细执业地址、法定代表人",
+      "sourceType": "E",
+      "dataType": "电子表格/结构化表",
+      "openType": "B",
+      "regionName": "杭州市",
+      "updateCycle": "季度",
+      "dataCount": 14,
+      "crawlStatus": "success",
+      "tableName": "hz_medical_institutions",
+      "columns": [
+        "inst_name", "level", "nature", "district", "fever_clinic",
+        "beds", "contact_phone", "address", "legal_person", "night_pediatric"
+      ],
+      "rows": [
+        {"inst_name": "浙江大学医学院附属第一医院（庆春院区）", "level": "三级甲等", "nature": "公立", "district": "上城区", "fever_clinic": "是", "beds": 2500, "contact_phone": "0571-87236666", "address": "杭州市上城区庆春路79号1号楼", "legal_person": "梁廷波", "night_pediatric": null},
+        {"inst_name": "浙江大学医学院附属第二医院（解放路院区）", "level": "三级甲等", "nature": "公立", "district": "上城区", "fever_clinic": "是", "beds": 2200, "contact_phone": "0571-87783777", "address": "杭州市上城区解放路88号门诊楼", "legal_person": "王伟林", "night_pediatric": null},
+        {"inst_name": "杭州市第一人民医院", "level": "三级甲等", "nature": "公立", "district": "上城区", "fever_clinic": "是", "beds": 1850, "contact_phone": "0571-56005600", "address": "杭州市上城区浣纱路261号", "legal_person": "徐骁", "night_pediatric": "是"},
+        {"inst_name": "浙江省立同德医院（翠苑院区）", "level": "三级甲等", "nature": "公立", "district": "西湖区", "fever_clinic": "是", "beds": 1600, "contact_phone": "0571-89972000", "address": "杭州市西湖区古翠路234号综合楼", "legal_person": "胡智明", "night_pediatric": null},
+        {"inst_name": "浙江医院（灵隐院区）", "level": "三级甲等", "nature": "公立", "district": "西湖区", "fever_clinic": "是", "beds": 1100, "contact_phone": "0571-87987373", "address": "杭州市西湖区灵隐路12号", "legal_person": "陈军", "night_pediatric": null},
+        {"inst_name": "浙江医院（三墩院区）", "level": "三级甲等", "nature": "公立", "district": "西湖区", "fever_clinic": "是", "beds": 1200, "contact_phone": "0571-87377114", "address": "杭州市西湖区古墩路1229号", "legal_person": "陈军", "night_pediatric": "是"},
+        {"inst_name": "杭州市西溪医院", "level": "三级甲等", "nature": "公立", "district": "西湖区", "fever_clinic": "是", "beds": 800, "contact_phone": "0571-86481561", "address": "杭州市西湖区留下街道横埠街2号", "legal_person": "黄劲松", "night_pediatric": null},
+        {"inst_name": "浙江省新华医院（潮王院区）", "level": "三级甲等", "nature": "公立", "district": "拱墅区", "fever_clinic": "是", "beds": 1250, "contact_phone": "0571-85288288", "address": "杭州市拱墅区潮王路318号", "legal_person": "张威", "night_pediatric": null},
+        {"inst_name": "杭州市第二人民医院（杭州师范大学附属医院）", "level": "三级甲等", "nature": "公立", "district": "拱墅区", "fever_clinic": "是", "beds": 1400, "contact_phone": "0571-88303500", "address": "杭州市拱墅区温州路126号", "legal_person": "张邢炜", "night_pediatric": "是"},
+        {"inst_name": "浙江大学医学院附属儿童医院（滨江院区）", "level": "三级甲等", "nature": "公立", "district": "滨江区", "fever_clinic": "是", "beds": 1900, "contact_phone": "0571-86670000", "address": "杭州市滨江区滨盛路3333号", "legal_person": "傅君芬", "night_pediatric": "是"},
+        {"inst_name": "西湖区翠苑街道社区卫生服务中心", "level": "一级", "nature": "公立", "district": "西湖区", "fever_clinic": "是", "beds": 45, "contact_phone": "13858124490", "address": "杭州市西湖区翠苑三区42幢101室", "legal_person": "周明华", "night_pediatric": null},
+        {"inst_name": "西湖区文新街道社区卫生服务中心", "level": "一级", "nature": "公立", "district": "西湖区", "fever_clinic": "否", "beds": 30, "contact_phone": "13957183321", "address": "杭州市西湖区文新街道星洲街28号", "legal_person": "林志强", "night_pediatric": null},
+        {"inst_name": "杭州明州脑康康复医院", "level": "二级", "nature": "民营", "district": "西湖区", "fever_clinic": "否", "beds": 320, "contact_phone": "15868190042", "address": "杭州市西湖区古墩路701号A座", "legal_person": "陈国栋", "night_pediatric": null},
+        {"inst_name": "杭州绿城心血管病医院", "level": "三级乙等", "nature": "民营", "district": "西湖区", "fever_clinic": "否", "beds": 350, "contact_phone": "0571-88211200", "address": "杭州市西湖区古墩路409号", "legal_person": "沈法荣", "night_pediatric": null}
+      ]
+    },
+    {
+      "sourceCode": "S330100MED20240220000205",
+      "resourceId": "hz-med-pharmacy-002",
+      "title": "杭州市医保定点零售药店执业与联系名录",
+      "provider": "杭州市医疗保障局",
+      "description": "杭州市医保定点零售药店基础名录，包含药店名称、所属行政区、是否支持统筹慢病、执业药师负责人、登记联系电话及详细门店地址。属受限开放类数据（openType=B）。",
+      "instruction": "包含药店名称、所属区县、统筹慢病支持、负责人姓名、登记联系电话、详细地址、统一社会信用代码",
+      "sourceType": "E",
+      "dataType": "电子表格/结构化表",
+      "openType": "B",
+      "regionName": "杭州市",
+      "updateCycle": "月度",
+      "dataCount": 6,
+      "crawlStatus": "success",
+      "tableName": "hz_med_pharmacies",
+      "columns": [
+        "pharmacy_name", "district", "chronic_support", "manager_name",
+        "contact_phone", "address", "credit_code"
+      ],
+      "rows": [
+        {"pharmacy_name": "华东武林大药房（文三路店）", "district": "西湖区", "chronic_support": "是", "manager_name": "赵晓红", "contact_phone": "13758102298", "address": "杭州市西湖区文三路388号102室", "credit_code": "91330106MA27X8120P"},
+        {"pharmacy_name": "老百姓大药房（古墩路旗舰店）", "district": "西湖区", "chronic_support": "是", "manager_name": "钱建军", "contact_phone": "13588741109", "address": "杭州市西湖区古墩路512号底层商铺", "credit_code": "91330106MA28K9031A"},
+        {"pharmacy_name": "海王星辰健康药房（翠苑店）", "district": "西湖区", "chronic_support": "否", "manager_name": "孙丽娟", "contact_phone": "18657129934", "address": "杭州市西湖区文一路294号3幢105室", "credit_code": "91330106MA29L4412B"},
+        {"pharmacy_name": "英特怡年药房（庆春路总店）", "district": "上城区", "chronic_support": "是", "manager_name": "李明远", "contact_phone": "13958017765", "address": "杭州市上城区庆春路92号", "credit_code": "91330102MA26Y1183C"},
+        {"pharmacy_name": "九洲大药房（湖墅南路店）", "district": "拱墅区", "chronic_support": "是", "manager_name": "周海峰", "contact_phone": "15958146620", "address": "杭州市拱墅区湖墅南路210号", "credit_code": "91330105MA27Z5524D"},
+        {"pharmacy_name": "张同泰大药房（滨盛路店）", "district": "滨江区", "chronic_support": "否", "manager_name": "吴雅琴", "contact_phone": "18857193301", "address": "杭州市滨江区滨盛路1890号2楼", "credit_code": "91330108MA28M6635E"}
+      ]
+    },
+    {
+      "sourceCode": "S330100MED20231105000309",
+      "resourceId": "hz-med-clinic-003",
+      "title": "杭州市基层医疗机构夜间儿科与急诊服务能力表",
+      "provider": "杭州市卫生健康委员会",
+      "description": "记录杭州市部分医院与社区卫生服务中心夜间儿科、24小时急诊开放状态。部分基层机构存在字段空缺及更新周期滞后。",
+      "instruction": "包含机构名称、所属区县、夜间儿科开放、24小时急诊、实时候诊人数、数据更新时间",
+      "sourceType": "E",
+      "dataType": "电子表格/结构化表",
+      "openType": "A",
+      "regionName": "杭州市",
+      "updateCycle": "-1",
+      "dataCount": 6,
+      "crawlStatus": "success",
+      "tableName": "hz_night_clinic_capacity",
+      "columns": [
+        "inst_name", "district", "night_pediatric", "emergency_24h",
+        "realtime_wait_count", "updated_at"
+      ],
+      "rows": [
+        {"inst_name": "浙江大学医学院附属儿童医院（滨江院区）", "district": "滨江区", "night_pediatric": "是", "emergency_24h": "是", "realtime_wait_count": null, "updated_at": "2024-06-15"},
+        {"inst_name": "杭州市第一人民医院", "district": "上城区", "night_pediatric": "是", "emergency_24h": "是", "realtime_wait_count": null, "updated_at": "2024-06-15"},
+        {"inst_name": "浙江医院（三墩院区）", "district": "西湖区", "night_pediatric": "是", "emergency_24h": "是", "realtime_wait_count": null, "updated_at": "2024-05-20"},
+        {"inst_name": "西湖区翠苑街道社区卫生服务中心", "district": "西湖区", "night_pediatric": null, "emergency_24h": "否", "realtime_wait_count": null, "updated_at": "2023-11-05"},
+        {"inst_name": "西湖区文新街道社区卫生服务中心", "district": "西湖区", "night_pediatric": null, "emergency_24h": "否", "realtime_wait_count": null, "updated_at": "2023-11-05"},
+        {"inst_name": "浙江省立同德医院（翠苑院区）", "district": "西湖区", "night_pediatric": null, "emergency_24h": "是", "realtime_wait_count": null, "updated_at": "2024-03-10"}
+      ]
+    }
+  ]
+}
