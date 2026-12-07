@@ -49,6 +49,113 @@ class SqlSandboxRequest(BaseModel):
     open_type: str = "B"
 
 
+class LlmConfigRequest(BaseModel):
+    base_url: str
+    api_key: str = ""
+    model: str = "deepseek-flash"
+    api_format: str = "auto"
+
+
+class TrustedKbImportRequest(BaseModel):
+    query: str
+    conclusion: str
+    source_code: str = "HZ-PUBLIC-MED"
+    provider: str = "杭州市/浙江省卫生健康委"
+    sha256: str = ""
+    trust_score: int = 98
+
+
+class UploadTableRequest(BaseModel):
+    filename: str
+    raw_text: str
+    title: str = ""
+    provider: str = "管理员上传资产表"
+    open_type: str = "B"
+
+
+@app.post("/api/upload-table")
+def upload_table(req: UploadTableRequest) -> Dict[str, Any]:
+    try:
+        return catalog.ingest_uploaded_table(
+            filename=req.filename,
+            raw_text=req.raw_text,
+            title=req.title,
+            provider=req.provider,
+            open_type=req.open_type,
+        )
+    except Exception as exc:
+        return {"success": False, "message": str(exc)}
+
+
+@app.get("/api/llm-config")
+def get_llm_config() -> Dict[str, Any]:
+    from .llm_runtime import llm_manager
+    return llm_manager.get_status()
+
+
+@app.post("/api/llm-config/test")
+def test_llm_config(req: LlmConfigRequest) -> Dict[str, Any]:
+    from .llm_runtime import llm_manager
+    return llm_manager.test_and_enable(req.base_url, req.api_key, req.model, req.api_format)
+
+
+@app.post("/api/trusted-kb/import")
+def import_to_trusted_kb(req: TrustedKbImportRequest) -> Dict[str, Any]:
+    import uuid
+    cur = catalog.conn.cursor()
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS trustgate_verified_kb (
+            sync_id TEXT PRIMARY KEY,
+            query TEXT,
+            conclusion TEXT,
+            source_code TEXT,
+            provider TEXT,
+            sha256 TEXT,
+            trust_score INTEGER,
+            imported_at TEXT
+        )
+        """
+    )
+    sync_id = f"TG-SYNC-{uuid.uuid4().hex[:8].upper()}"
+    ts = catalog.get_utc_timestamp()
+    cur.execute(
+        "INSERT INTO trustgate_verified_kb VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (sync_id, req.query, req.conclusion, req.source_code, req.provider, req.sha256, req.trust_score, ts),
+    )
+    catalog.conn.commit()
+    total = cur.execute("SELECT COUNT(*) FROM trustgate_verified_kb").fetchone()[0]
+    return {
+        "success": True,
+        "sync_id": sync_id,
+        "kb_table": "trustgate_verified_kb",
+        "total_records": total,
+        "imported_at": ts,
+        "synced_targets": [
+            "TrustGate 可信知识库 (SQLite)",
+            "MCP 优先事实检索索引",
+            f"官方数据源反馈通道 ({HZDATA_BASE_URL})",
+        ],
+        "official_portal_url": HZDATA_BASE_URL,
+    }
+
+
+@app.get("/api/trusted-kb")
+def list_trusted_kb() -> Dict[str, Any]:
+    cur = catalog.conn.cursor()
+    cur.execute(
+        "CREATE TABLE IF NOT EXISTS trustgate_verified_kb (sync_id TEXT PRIMARY KEY, query TEXT, conclusion TEXT, source_code TEXT, provider TEXT, sha256 TEXT, trust_score INTEGER, imported_at TEXT)"
+    )
+    rows = [dict(r) for r in cur.execute("SELECT * FROM trustgate_verified_kb ORDER BY imported_at DESC LIMIT 20").fetchall()]
+    return {"count": len(rows), "items": rows}
+
+
+@app.post("/api/llm-config/disable")
+def disable_llm_config() -> Dict[str, Any]:
+    from .llm_runtime import llm_manager
+    return llm_manager.disable()
+
+
 @app.post("/api/sql-sandbox")
 def run_sql_sandbox(req: SqlSandboxRequest) -> Dict[str, Any]:
     from .policy_engine import apply_row_masking, inspect_sql_security

@@ -6,3 +6,22 @@ __pycache__/
 .venv/
 .venv_tg/
 venv/
+
+# 仅保留项目源码与部署配置（trustgate/），排除比赛过程文档、截图、压缩包与 PDF
+*.pdf
+*.zip
+*.docx
+*.png
+*.jpg
+*.jpeg
+*.command
+AI时代创新与社区.md
+AI与数据竞赛全流程指南.md
+完整项目方案书.md
+项目介绍.md
+路演PPT制作文案与讲稿_发给许恒.md
+.guide_images/
+gallery-assets/
+最终提交材料_发给许恒/
+比赛提交要求/
+data_probe/

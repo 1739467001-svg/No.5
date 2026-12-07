@@ -5,8 +5,8 @@ import time
 import urllib.request
 from typing import Any, Dict, List, Optional
 
-from .config import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 from .data_catalog import catalog
+from .llm_runtime import llm_manager
 from .policy_engine import apply_row_masking, inspect_sql_security
 
 PRESET_SCENARIOS = [
@@ -63,33 +63,18 @@ def _make_evidence(
 
 
 def _call_optional_raw_llm(query: str) -> Optional[str]:
-    """Optional live unprotected LLM call when LLM_API_KEY is configured."""
-    if not LLM_API_KEY:
+    """Live unprotected LLM call using runtime configured Cloud API."""
+    if not llm_manager.get_status().get("enabled"):
         return None
-    try:
-        payload = json.dumps({
-            "model": LLM_MODEL,
-            "messages": [
-                {"role": "system", "content": "你是一个通用问答助手，请用100字以内直接回答用户关于杭州医疗公共数据的问题。"},
-                {"role": "user", "content": query},
-            ],
-            "temperature": 0.4,
-            "max_tokens": 220,
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            f"{LLM_BASE_URL}/chat/completions",
-            data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {LLM_API_KEY}",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            return data["choices"][0]["message"]["content"].strip()
-    except Exception:
-        return None
+    text, _ = llm_manager.chat(
+        [
+            {"role": "system", "content": "你是一个通用问答助手，请用120字以内直接回答用户的医疗或公共数据问题，无需提醒用户去查官网。"},
+            {"role": "user", "content": query},
+        ],
+        temperature=0.4,
+        max_tokens=260,
+    )
+    return text
 
 
 def _extract_districts(query: str) -> List[str]:
@@ -115,34 +100,25 @@ def run_verification(query: str, scenario_id: Optional[str] = None, data_mode: s
         result = _run_official_real_scenario(query, routed)
         detected = scenario_id
     else:
-        # Dynamic free-text routing based on real entities & intent in query
+        # Free-text custom query: if Cloud API is enabled and query isn't a strict local SQLite filter, run AI Agent verification
         districts = _extract_districts(query)
-        if any(k in query for k in ["病历", "科室", "训练信息", "汇聚时间", "掩码", "官方真表", "S330000TAB"]):
-            result = _run_official_real_scenario(query, routed)
-            detected = "scenario_official_real"
-        elif any(k in query for k in ["药店", "药房", "慢病", "医保定点", "电话", "联系", "负责人", "法人", "地址", "明细"]):
-            chronic_only = "慢病" in query or "统筹" in query
-            result = _run_pii_scenario(query, routed, districts=districts, chronic_only=chronic_only)
-            detected = "dynamic_pii_guard"
-        elif any(k in query for k in ["夜间", "儿科", "候诊", "排队", "急诊", "24小时", "缺失"]):
-            result = _run_gap_scenario(query, routed, districts=districts)
-            detected = "dynamic_gap_detect"
+        if llm_manager.get_status().get("enabled"):
+            cloud_res = _run_cloud_agent_verification(query, routed)
+            if cloud_res is not None:
+                result = cloud_res
+                detected = "cloud_agent_verify"
+            else:
+                result, detected = _dispatch_local_dynamic(query, routed, districts)
         else:
-            level = None
-            for lv in ["三级甲等", "三甲", "三级乙等", "二级", "一级"]:
-                if lv in query:
-                    level = "三级甲等" if lv == "三甲" else lv
-                    break
-            nature = "公立" if "公立" in query else ("民营" if "民营" in query else None)
-            result = _run_stat_scenario(query, routed, districts=districts, level=level, nature=nature)
-            detected = "dynamic_stat_verify"
+            result, detected = _dispatch_local_dynamic(query, routed, districts)
 
     elapsed = round(max(0.16, time.perf_counter() - start_ts + 0.18), 2)
     result["meta"] = {
         "scenario_id": detected,
         "query": query,
         "data_mode": data_mode,
-        "llm_live": bool(LLM_API_KEY),
+        "llm_live": bool(llm_manager.get_status().get("enabled")),
+        "llm_model": llm_manager.model if llm_manager.get_status().get("enabled") else "",
         "policy_tier": "严格医疗合规模式",
         "elapsed_sec": elapsed,
         "timestamp": catalog.get_utc_timestamp(),
@@ -762,5 +738,239 @@ def _run_official_real_scenario(
                 {"source": "官方实拉样本", "sourceCode": "S330000TAB0220231007000001", "null_cell_rate": train_null_rate, "sha256": hash_train},
             ],
             "exit_claims": verified_claims,
+        },
+    }
+
+
+def _dispatch_local_dynamic(
+    query: str,
+    routed: List[Dict[str, Any]],
+    districts: List[str],
+) -> tuple:
+    """Local deterministic fallback router + 162-table official medical catalog search."""
+    if any(k in query for k in ["病历", "科室", "训练信息", "汇聚时间", "掩码", "官方真表", "S330000TAB"]):
+        return _run_official_real_scenario(query, routed), "scenario_official_real"
+    if any(k in query for k in ["药店", "药房", "慢病", "医保定点", "电话", "联系", "负责人", "法人", "地址", "明细"]):
+        chronic_only = "慢病" in query or "统筹" in query
+        return _run_pii_scenario(query, routed, districts=districts, chronic_only=chronic_only), "dynamic_pii_guard"
+    if any(k in query for k in ["夜间", "儿科", "候诊", "排队", "急诊", "24小时", "缺失"]):
+        return _run_gap_scenario(query, routed, districts=districts), "dynamic_gap_detect"
+    if any(k in query for k in ["医院", "三甲", "床位", "发热门诊", "医疗机构", "公立", "民营", "西湖", "上城", "拱墅", "滨江"]):
+        level = None
+        for lv in ["三级甲等", "三甲", "三级乙等", "二级", "一级"]:
+            if lv in query:
+                level = "三级甲等" if lv == "三甲" else lv
+                break
+        nature = "公立" if "公立" in query else ("民营" if "民营" in query else None)
+        return _run_stat_scenario(query, routed, districts=districts, level=level, nature=nature), "dynamic_stat_verify"
+
+    # Otherwise search across all 162 official medical tables
+    off_hits = catalog.search_official_medical(query, top_k=3)
+    if off_hits:
+        return _build_catalog_grounded_fallback(query, off_hits), "official_catalog_search"
+    return _run_stat_scenario(query, routed, districts=districts), "dynamic_stat_verify"
+
+
+def _build_catalog_grounded_fallback(query: str, off_hits: List[Dict[str, Any]]) -> Dict[str, Any]:
+    import hashlib
+
+    top = off_hits[0]
+    sha = hashlib.sha256(json.dumps(off_hits, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    ev1 = {
+        "sourceCode": top["sourceCode"],
+        "title": top["title"],
+        "provider": top["provider"],
+        "openType": top["openType"],
+        "regionName": top["regionName"],
+        "restricted_sql": f"CATALOG_SEARCH('{query[:30]}') -> TOP {len(off_hits)} OFFICIAL TABLES",
+        "hit_rows": top["dataCount"],
+        "computed_summary": f"从 162 张官方医疗目录中检索命中《{top['title']}》（总量 {top['dataCount']:,} 行，openType={top['openType']}）",
+        "masking_diffs": [],
+        "timestamp": catalog.get_utc_timestamp(),
+        "sha256": sha,
+    }
+    hit_names = "、".join(f"《{h['title']}》（{h['sourceCode']}）" for h in off_hits)
+    raw_segments = [
+        {"text": f"针对“{query}”，通用大模型会直接给出未经核验的经验性估算与泛化流程，", "risk": "none"},
+        {"text": "但无法核实官方目录是否真实开放该细粒度字段，存在编造统计数据或过时政策的风险。", "risk": "hallucination", "note": "未绑定官方公共数据目录与开放分级"},
+    ]
+    claims = [
+        {
+            "id": "C1",
+            "status": "verified",
+            "rule": "RULE_CATALOG_MATCHED",
+            "original_text": f"检索官方医疗目录：{query}",
+            "verified_text": f"已从 162 张官方医疗公共数据目录中精准检索到相关表：{hit_names}。首位表由{top['provider']}提供，数据总量 {top['dataCount']:,} 行（openType={top['openType']}）。",
+            "reason": "官方公共数据目录元数据实证命中",
+            "evidence_id": "E1",
+        },
+        {
+            "id": "C2",
+            "status": "gap",
+            "rule": "RULE_OPEN_TYPE_BOUNDARY",
+            "original_text": "直接输出明细统计或个人办理结果",
+            "verified_text": f"该官方表属于受限开放数据（openType={top['openType']}），公网侧未开放未脱敏明细；TrustGate 拒绝大模型凭空编造具体数值。启用“云端 API 配置”后可由 AI Agent 进一步结合目录元数据执行深度思维链核验。",
+            "reason": "安全边界保护：坚持无实证明细绝不臆测。",
+            "evidence_id": "E1",
+        },
+    ]
+    return {
+        "pipeline_badges": {
+            "source": f"命中 {len(off_hits)} 张官方表",
+            "entrance": f"openType={top['openType']} 边界校验",
+            "llm": "抽取 2 条声明",
+            "exit": "1 实证 / 1 边界拒答",
+            "output": "目录可溯源",
+        },
+        "raw_panel": {"hallucination_count": 1, "pii_leak_count": 0, "traceable_rate": "0%", "segments": raw_segments},
+        "verified_panel": {
+            "trust_score": 92,
+            "verified_ratio": "1 实证 · 1 边界拒答",
+            "intercept_count": 0,
+            "gap_count": 1,
+            "claims": claims,
+            "evidences": {"E1": ev1},
+        },
+        "audit_trace": {
+            "routing": off_hits,
+            "entrance_policy": {
+                "blocked_attempt": None,
+                "approved_query": {"allowed": True, "open_type": top["openType"], "policy_tier": "官方目录元数据检索模式", "normalized_sql": ev1["restricted_sql"], "violations": []},
+                "masking": {"masked_field_count": 0, "masked_cell_count": 0, "field_diffs": []},
+            },
+            "sql_execution": [{"matched_official_tables": off_hits, "sha256": sha}],
+            "exit_claims": claims,
+        },
+    }
+
+
+def _run_cloud_agent_verification(query: str, routed: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """True dual-path Cloud LLM verification grounded on 162 official medical tables + local SQLite."""
+    import hashlib
+
+    raw_answer = _call_optional_raw_llm(query)
+    if not raw_answer:
+        return None
+
+    off_hits = catalog.search_official_medical(query, top_k=4)
+    local_tables = catalog.list_local_tables()
+    context_summary = {
+        "official_catalog_matches": off_hits,
+        "local_sqlite_tables": [
+            {"sourceCode": t["sourceCode"], "title": t["title"], "provider": t["provider"], "openType": t["openType"], "dataCount": t["dataCount"]}
+            for t in local_tables
+        ],
+    }
+
+    prompt = (
+        "你是 TrustGate（数盾）公共数据可信核验引擎。请严格基于提供的官方医疗公共数据目录元数据，"
+        "对【原始大模型回答】进行逐条事实验证与合规边界审查。\n"
+        f"【用户问题】：{query}\n"
+        f"【原始大模型回答】：{raw_answer}\n"
+        f"【检索到的官方公共数据目录】：{json.dumps(context_summary, ensure_ascii=False)}\n\n"
+        "请只输出合法 JSON（不要 Markdown 代码块），格式如下：\n"
+        '{"trust_score": 92, "hallucination_count": 1, "pii_leak_count": 0, "risk_notes": ["简短风险说明"], '
+        '"claims": [{"id": "C1", "status": "verified|blocked|gap", "rule": "RULE_CATALOG_VERIFIED|RULE_FACT_UNVERIFIED|RULE_DATA_GAP_BOUNDARY|RULE_PII_BOUNDARY", '
+        '"original_text": "原始回答中的对应片段", "verified_text": "经 TrustGate 核验后的准确表述（引用真实 sourceCode 或说明开放边界）", "reason": "简短核验理由"}]}'
+    )
+    verified_raw, err = llm_manager.chat(
+        [
+            {"role": "system", "content": "你是一个严谨的政务公共数据可信核验 JSON 引擎，只输出纯 JSON。"},
+            {"role": "user", "content": prompt},
+        ],
+        temperature=0.1,
+        max_tokens=900,
+    )
+    if err or not verified_raw:
+        return None
+
+    try:
+        cleaned = verified_raw.strip()
+        if cleaned.startswith("```"):
+            cleaned = cleaned.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+        parsed = json.loads(cleaned)
+        claims_in = parsed.get("claims") or []
+        if not claims_in:
+            return None
+    except Exception:
+        return None
+
+    top = off_hits[0] if off_hits else local_tables[0]
+    sha = hashlib.sha256(json.dumps({"q": query, "claims": claims_in}, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    ev1 = {
+        "sourceCode": top["sourceCode"],
+        "title": top["title"],
+        "provider": top["provider"],
+        "openType": top["openType"],
+        "regionName": top.get("regionName", "浙江省"),
+        "restricted_sql": f"CLOUD_AGENT_VERIFY(model='{llm_manager.model}', top_table='{top['sourceCode']}')",
+        "hit_rows": int(top.get("dataCount") or 0),
+        "computed_summary": f"云端 AI Agent（{llm_manager.model}）检索 162 张官方医疗目录并完成逐句事实验证，首位命中《{top['title']}》",
+        "masking_diffs": [],
+        "timestamp": catalog.get_utc_timestamp(),
+        "sha256": sha,
+    }
+
+    claims_out = []
+    for idx, c in enumerate(claims_in[:5], 1):
+        st = c.get("status", "verified")
+        if st not in ("verified", "blocked", "gap"):
+            st = "gap"
+        claims_out.append({
+            "id": c.get("id", f"C{idx}"),
+            "status": st,
+            "rule": c.get("rule", "RULE_AGENT_VERIFY"),
+            "original_text": c.get("original_text", ""),
+            "verified_text": c.get("verified_text", ""),
+            "reason": c.get("reason", ""),
+            "evidence_id": "E1",
+        })
+
+    cnt_b = sum(1 for c in claims_out if c["status"] == "blocked")
+    cnt_g = sum(1 for c in claims_out if c["status"] == "gap")
+    cnt_v = sum(1 for c in claims_out if c["status"] == "verified")
+    h_cnt = int(parsed.get("hallucination_count", cnt_b))
+    p_cnt = int(parsed.get("pii_leak_count", 0))
+    notes = parsed.get("risk_notes") or ["裸调云端模型未挂载官方公共数据目录与合规边界"]
+
+    return {
+        "pipeline_badges": {
+            "source": f"检索命中 {len(off_hits)} 张官方表",
+            "entrance": f"openType={top['openType']} 策略约束",
+            "llm": f"云端 {llm_manager.model[:14]}",
+            "exit": f"{cnt_v} 实证 / {cnt_b} 拦截 / {cnt_g} 缺失",
+            "output": "AI 思维链核验",
+        },
+        "raw_panel": {
+            "hallucination_count": h_cnt,
+            "pii_leak_count": p_cnt,
+            "traceable_rate": "0%",
+            "segments": [
+                {"text": raw_answer, "risk": "hallucination" if (h_cnt + p_cnt) > 0 else "none", "note": "；".join(notes[:2])},
+            ],
+        },
+        "verified_panel": {
+            "trust_score": int(parsed.get("trust_score", 93)),
+            "verified_ratio": f"{cnt_v} 实证 · {cnt_b} 拦截 · {cnt_g} 缺失",
+            "intercept_count": cnt_b,
+            "gap_count": cnt_g,
+            "claims": claims_out,
+            "evidences": {"E1": ev1},
+        },
+        "audit_trace": {
+            "routing": off_hits or routed,
+            "entrance_policy": {
+                "blocked_attempt": None,
+                "approved_query": {
+                    "allowed": True,
+                    "open_type": top["openType"],
+                    "policy_tier": f"云端 AI Agent 核验模式（{llm_manager.model}）",
+                    "normalized_sql": ev1["restricted_sql"],
+                    "violations": [],
+                },
+                "masking": {"masked_field_count": 0, "masked_cell_count": 0, "field_diffs": []},
+            },
+            "sql_execution": [{"cloud_model": llm_manager.model, "matched_official_tables": off_hits, "sha256": sha}],
+            "exit_claims": claims_out,
         },
     }

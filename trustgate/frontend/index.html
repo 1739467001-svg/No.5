@@ -2,16 +2,65 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>数盾 · TrustGate — 公共数据 AI 可信调用与事实验证网关</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f2a4a' stroke-width='2'%3E%3Cpath d='M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z'/%3E%3Cpath d='M9 12.2L11.2 14.4L15.6 9.8'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261207_7" />
 </head>
 <body>
-  <!-- 顶部政务级导航栏 -->
+  <!-- 时光穿梭进化转场动画：同屏从左到右依次点亮（左：1998大头机 → 中：2015现代计算机 → 右：2026数盾AI核验） -->
+  <div class="splash-screen hidden" id="splashScreen" aria-label="时光穿梭转场动画">
+    <div class="warp-bg"></div>
+    <div class="splash-inner splash-timeline-wrap">
+      <div class="splash-eyebrow">TRUSTGATE · 信息核验演进链路</div>
+      <div class="timeline-row">
+        <div class="time-node" id="timeStage1">
+          <div class="time-icon-box">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="1.5">
+              <path d="M4 6.5C4 5.1 5.1 4 6.5 4H17.5C18.9 4 20 5.1 20 6.5V13.5C20 14.9 18.9 16 17.5 16H6.5C5.1 16 4 14.9 4 13.5V6.5Z"/>
+              <rect x="6.5" y="6.5" width="11" height="7" rx="1.8" stroke="#4ade80"/>
+              <path d="M9 16v2.5M15 16v2.5M7 19.5h10"/>
+            </svg>
+          </div>
+          <div class="time-year">1998 · 复古大头机</div>
+          <div class="time-sub">传统检索 · 信息未校验</div>
+        </div>
+
+        <div class="timeline-arrow" id="timeArrow1"><span></span><i></i></div>
+
+        <div class="time-node" id="timeStage2">
+          <div class="time-icon-box">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="1.5">
+              <rect x="3" y="5" width="18" height="11" rx="1.5"/>
+              <path d="M1.5 18.5h21" stroke-linecap="round"/>
+              <path d="M7.5 9.5h9M7.5 12.5h5.5" stroke="#38bdf8"/>
+            </svg>
+          </div>
+          <div class="time-year">2015 · 现代计算机</div>
+          <div class="time-sub">高速问答 · 暗藏幻觉风险</div>
+        </div>
+
+        <div class="timeline-arrow" id="timeArrow2"><span></span><i></i></div>
+
+        <div class="time-node" id="timeStage3">
+          <div class="time-icon-box time-icon-shield">
+            <svg class="splash-shield" width="58" height="58" viewBox="0 0 24 24" fill="none">
+              <path class="shield-outline" d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="#ffffff" stroke-width="1.6"/>
+              <path class="shield-check" d="M8.8 12.2L11.1 14.5L15.6 9.8" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="time-year">2026 · 数盾 AI 核验</div>
+          <div class="time-sub">入口脱敏 · 出口逐句溯源</div>
+        </div>
+      </div>
+      <div class="splash-bar"><div class="splash-bar-fill" id="splashBarFill"></div></div>
+    </div>
+  </div>
+
+  <!-- 顶部政务级导航栏：0 → 1 → 2 → 3 闭环航道 -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
+      <div class="brand" id="brandHomeBtn" title="返回工作台首页">
         <div class="brand-mark" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="currentColor" stroke-width="1.8"/>
@@ -25,298 +74,753 @@
       </div>
 
       <nav class="nav-tabs" role="tablist">
-        <button class="nav-tab active" data-tab="workbench" role="tab">双栏核验工作台</button>
-        <button class="nav-tab" data-tab="official" role="tab">官方医疗目录体检</button>
-        <button class="nav-tab" data-tab="integration" role="tab">接入与合规中心</button>
+        <button class="nav-tab active" data-tab="stage0" role="tab">0. 百度一下</button>
+        <button class="nav-tab" data-tab="workbench" role="tab">1. 双栏核验工作台</button>
+        <button class="nav-tab" data-tab="comparison" role="tab">2. 治理前后多维对比</button>
+        <button class="nav-tab" data-tab="remediation" role="tab">3. 可信交付与归档接入</button>
       </nav>
 
       <div class="topbar-status">
+        <button class="research-trigger-btn" id="startTourBtn" type="button">使用指引</button>
         <button class="research-trigger-btn" id="openResearchModalBtn" type="button">数据研究与分歧纪要</button>
-        <span class="status-pill" id="dataModeBadge">
-          <span class="status-dot"></span>
-          <span id="dataModeText">在线透传 / 本地快照容灾</span>
-        </span>
-        <span class="policy-pill">严格医疗合规模式</span>
+        <button class="research-trigger-btn" id="openApiConfigTabBtn" type="button">云端 API <span class="api-dot" id="navApiDot"></span></button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- TAB 1: 双栏核验工作台 -->
-    <section id="tab-workbench" class="tab-panel active">
-      <!-- 1. 顶部查询与标准场景栏 -->
-      <div class="card query-card">
-        <div class="query-header">
-          <div class="scenario-group" id="scenarioButtons">
-            <span class="section-label">标准核验场景</span>
-            <button class="scenario-btn active" data-scenario="scenario_stat_verify">医疗机构指标核验</button>
-            <button class="scenario-btn" data-scenario="scenario_pii_guard">敏感明细脱敏拦截</button>
-            <button class="scenario-btn" data-scenario="scenario_gap_detect">数据缺失边界识别</button>
-            <button class="scenario-btn" data-scenario="scenario_official_real">官方真表掩码核验</button>
+    <!-- TAB 0: 百度一下（土黄色复古窗格旧墙场景 + 可 360° 拖动旋转的弧面大头 CRT 显示器 + 底部固定复古机械键盘与滚球鼠标） -->
+    <section id="tab-stage0" class="tab-panel active">
+      <div class="retro-room-env">
+        <!-- 旧时代土黄色墙壁 + 木质老式窗格与午后暖光 -->
+        <div class="retro-window-frame" aria-hidden="true">
+          <div class="retro-window-pane"></div><div class="retro-window-pane"></div><div class="retro-window-pane"></div>
+          <div class="retro-window-pane"></div><div class="retro-window-pane"></div><div class="retro-window-pane"></div>
+        </div>
+        <div class="retro-sun-beam" aria-hidden="true"></div>
+
+        <div class="retro-stage">
+          <!-- 左侧复古立体音箱：01 入口防护（固定不动） -->
+          <aside class="retro-speaker" aria-label="左侧复古音箱-入口防护">
+            <div class="speaker-grille">
+              <div class="speaker-cone"></div>
+            </div>
+            <div class="speaker-panel">
+              <div class="speaker-tag">01 入口防护</div>
+              <div class="speaker-short">未脱敏 · 无限权</div>
+              <div class="speaker-controls">
+                <span class="speaker-led"></span>
+                <span class="speaker-knob"></span>
+                <button type="button" class="speaker-btn" data-jump-trustgate="true">去核验</button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- 中间：可 360° 拖动旋转的圆弧前框+阶梯收窄大屁股 CRT 显示器（鼠标键盘固定在下方不动） -->
+          <div class="crt-desk-scene" id="crtDeskScene">
+            <div class="retro-header-tag">按住大头显示器拖动可 360° 旋转查看弧面机身与显像管尾壳 · 双击复位</div>
+
+            <div class="crt-rig" id="crtRig">
+              <div class="crt-3d-assembly">
+                <!-- 1. 前部圆弧宽边框主体（传统大头电视/CRT 弧面造型） -->
+                <div class="crt-front-shell">
+                  <div class="crt-face crt-front">
+                    <div class="crt-brand-bar">
+                      <span class="crt-model-tag">CRT-15&quot; · 1998 怀旧终端</span>
+                      <span class="crt-led-group"><span class="crt-led"></span><span class="crt-led-label">PWR</span></span>
+                    </div>
+                    <div class="crt-screen baidu-web-screen">
+                      <div class="crt-scanlines"></div>
+                      <div class="crt-glass-glare"></div>
+                      <!-- 经典 2000 年代百度网页搜索顶栏 -->
+                      <div class="bd-search-header">
+                        <div class="baidu-logo-wrap">
+                          <span class="bd-text-blue">百</span>
+                          <svg class="bd-paw" width="18" height="18" viewBox="0 0 24 24" fill="#e11d48" aria-hidden="true">
+                            <ellipse cx="7" cy="8" rx="2" ry="2.8"/>
+                            <ellipse cx="12" cy="6.2" rx="2" ry="2.8"/>
+                            <ellipse cx="17" cy="8" rx="2" ry="2.8"/>
+                            <path d="M7.5 14.5C7.5 12 9.5 10.8 12 10.8C14.5 10.8 16.5 12 16.5 14.5C16.5 17 14.5 18.5 12 18.5C9.5 18.5 7.5 17 7.5 14.5Z"/>
+                          </svg>
+                          <span class="bd-text-blue">度</span>
+                        </div>
+                        <div class="bd-search-box">
+                          <span class="bd-search-text" id="bdSearchQueryText">西湖区三甲医院数量及核定床位数</span>
+                          <span class="bd-search-submit">百度一下</span>
+                        </div>
+                      </div>
+
+                      <div class="crt-prompt-row">
+                        <button type="button" class="crt-q-btn active" data-s0="scenario_stat_verify">西湖区三甲医院床位</button>
+                        <button type="button" class="crt-q-btn" data-s0="scenario_pii_guard">慢病药店负责人电话</button>
+                        <button type="button" class="crt-q-btn" data-s0="scenario_gap_detect">夜间儿科实时候诊</button>
+                      </div>
+
+                      <!-- 模拟经典百度网页搜索结果列表 -->
+                      <div class="bd-results-list" id="crtTerminalBody"></div>
+
+                      <div class="crt-doubt-bar hidden" id="crtDoubtBar">
+                        <button type="button" class="doubt-verify-btn" id="crtGoVerifyBtn">
+                          <span class="doubt-pulse-dot"></span>
+                          启动「数盾 · TrustGate」去核验 →
+                        </button>
+                      </div>
+
+                      <!-- 点击核验后：先在 CRT 电脑屏幕里播放数盾 Logo 接管动画 -->
+                      <div class="crt-shield-boot hidden" id="crtShieldBoot" aria-hidden="true">
+                        <div class="crt-shield-box">
+                          <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                            <path class="crt-boot-outline" d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="#ffffff" stroke-width="1.6"/>
+                            <path class="crt-boot-check" d="M8.8 12.2L11.1 14.5L15.6 9.8" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        </div>
+                        <div class="crt-boot-title">数盾 · TrustGate</div>
+                        <div class="crt-boot-sub">正在启动可信核验网关...</div>
+                      </div>
+                    </div>
+                    <div class="crt-chin-controls">
+                      <span class="chin-dial"></span><span class="chin-dial"></span><span class="chin-brand">BAIDU · CRT</span><span class="chin-pwr-btn"></span>
+                    </div>
+                  </div>
+                  <div class="crt-face crt-front-backplate"></div>
+                  <div class="crt-face crt-front-left"><div class="side-vents"></div></div>
+                  <div class="crt-face crt-front-right"><div class="side-vents"></div></div>
+                  <div class="crt-face crt-front-top"><div class="top-vents"></div></div>
+                  <div class="crt-face crt-front-bottom"></div>
+                </div>
+
+                <!-- 2. 后部阶梯式收窄显像管尾壳（真正的大头电视机“大屁股”） -->
+                <div class="crt-rear-tube">
+                  <div class="crt-tube-face crt-tube-back">
+                    <div class="crt-back-vents">
+                      <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="crt-back-plate">
+                      <div class="plate-title">CRT MONITOR · 1998</div>
+                      <div>220V~ 50Hz · CATHODE RAY TUBE</div>
+                      <div>NO.5 · TRUSTGATE DEMO</div>
+                    </div>
+                    <div class="crt-back-ports">
+                      <span class="port-vga">VGA</span>
+                      <span class="port-pwr">AC IN</span>
+                    </div>
+                  </div>
+                  <div class="crt-tube-face crt-tube-left"><div class="tube-vents"></div></div>
+                  <div class="crt-tube-face crt-tube-right"><div class="tube-vents"></div></div>
+                  <div class="crt-tube-face crt-tube-top"><div class="tube-vents"></div></div>
+                  <div class="crt-tube-face crt-tube-bottom"></div>
+                </div>
+              </div>
+
+              <div class="crt-neck"></div>
+              <div class="crt-stand"></div>
+            </div>
+
+            <!-- 固定在下方不随显示器旋转的 1995 IBM 机械键盘（左）与复古滚球鼠标（右） -->
+            <div class="crt-peripherals-fixed">
+              <div class="vintage-kb" id="crtKeyboard" aria-hidden="true">
+                <div class="vkb-top-strip">
+                  <span class="vkb-badge">IBM · 1995</span>
+                  <div class="vkb-fkeys"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="vkb-leds"><i></i><i></i><i></i></div>
+                </div>
+                <div class="vkb-main">
+                  <div class="vkb-block">
+                    <div class="kb-row"><span class="k-gray"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="k-gray"></span></div>
+                    <div class="kb-row"><span class="k-gray kb-wide"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="k-gray kb-wide"></span></div>
+                    <div class="kb-row"><span class="k-gray kb-wide"></span><span class="kb-space"></span><span class="k-gray kb-wide"></span></div>
+                  </div>
+                  <div class="vkb-numpad">
+                    <div class="kb-row"><span class="k-gray"></span><span class="k-gray"></span><span class="k-gray"></span></div>
+                    <div class="kb-row"><span></span><span></span><span></span></div>
+                    <div class="kb-row"><span></span><span></span><span></span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="vintage-mouse-pad" aria-hidden="true">
+                <div class="vintage-mouse-cord"></div>
+                <div class="vintage-ball-mouse">
+                  <div class="vm-btn-l"></div>
+                  <div class="vm-btn-r"></div>
+                  <div class="vm-body-palm"></div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="catalog-meta" id="catalogMeta">已接入官方目录 23,897 张表 · 医疗示范集就绪</div>
+
+          <!-- 右侧复古立体音箱：02 出口核验（固定不动） -->
+          <aside class="retro-speaker" aria-label="右侧复古音箱-出口核验">
+            <div class="speaker-grille">
+              <div class="speaker-cone"></div>
+            </div>
+            <div class="speaker-panel">
+              <div class="speaker-tag">02 出口核验</div>
+              <div class="speaker-short">无溯源 · 易编造</div>
+              <div class="speaker-controls">
+                <span class="speaker-led"></span>
+                <span class="speaker-knob"></span>
+                <button type="button" class="speaker-btn" data-jump-trustgate="true">去核验</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- 老式木质窗台台面 -->
+        <div class="retro-windowsill" aria-hidden="true"></div>
+      </div>
+
+      <!-- 下方三联 3D 怀旧数码建模展台：AirPods & iPod / 复古头戴耳机 / 经典手机 -->
+      <div class="retro-showcase-grid">
+        <!-- 展台 1：AirPods 充电盒与耳机 + iPod 3D 建模 -->
+        <div class="retro-model-card">
+          <div class="model-stage-3d">
+            <svg class="model-3d-svg" viewBox="0 0 240 130" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="apBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#eef2f6"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>
+                <linearGradient id="apLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dce3ec"/></linearGradient>
+                <linearGradient id="ipScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dbeafe"/><stop offset="100%" stop-color="#93c5fd"/></linearGradient>
+              </defs>
+              <ellipse cx="76" cy="112" rx="44" ry="9" fill="rgba(74,47,16,0.28)"/>
+              <ellipse cx="172" cy="112" rx="38" ry="8" fill="rgba(74,47,16,0.28)"/>
+              <g transform="translate(34,14)">
+                <path d="M12 34 C12 10 24 4 42 4 C60 4 72 10 72 34 Z" fill="url(#apLid)" stroke="#94a3b8" stroke-width="1.5"/>
+                <ellipse cx="42" cy="34" rx="30" ry="7" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
+                <ellipse cx="29" cy="30" rx="7" ry="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+                <rect x="26" y="34" width="5" height="26" rx="2.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+                <circle cx="27" cy="29" r="2" fill="#334155"/>
+                <ellipse cx="55" cy="30" rx="7" ry="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+                <rect x="53" y="34" width="5" height="26" rx="2.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+                <circle cx="57" cy="29" r="2" fill="#334155"/>
+                <rect x="10" y="42" width="64" height="56" rx="18" fill="url(#apBody)" stroke="#94a3b8" stroke-width="1.5"/>
+                <line x1="10" y1="50" x2="74" y2="50" stroke="#cbd5e1" stroke-width="1.2"/>
+                <circle cx="42" cy="64" r="3" fill="#22c55e"/>
+                <path d="M18 56 L18 84" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+              </g>
+              <g transform="translate(142,20)">
+                <rect x="4" y="4" width="58" height="90" rx="10" fill="#94a3b8"/>
+                <rect x="0" y="0" width="58" height="90" rx="10" fill="url(#apBody)" stroke="#94a3b8" stroke-width="1.5"/>
+                <rect x="7" y="8" width="44" height="30" rx="4" fill="url(#ipScreen)" stroke="#64748b" stroke-width="1.2"/>
+                <text x="12" y="20" font-size="7" font-weight="700" fill="#0f2a4a">iPod ▶</text>
+                <text x="12" y="31" font-size="7" fill="#1e293b">♪ 七里香</text>
+                <circle cx="29" cy="64" r="18" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.3"/>
+                <circle cx="29" cy="64" r="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+                <text x="29" y="52" text-anchor="middle" font-size="5" font-weight="700" fill="#475569">MENU</text>
+              </g>
+            </svg>
+          </div>
+          <div class="model-card-foot">
+            <span class="model-card-title">AirPods × iPod 随身听</span>
+            <span class="model-card-sub">跨时代音频终端建模</span>
+          </div>
+        </div>
+
+        <!-- 展台 2：复古头戴式耳机 3D 建模 -->
+        <div class="retro-model-card">
+          <div class="model-stage-3d">
+            <svg class="model-3d-svg" viewBox="0 0 240 130" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="hpBand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#78716c"/><stop offset="50%" stop-color="#292524"/><stop offset="100%" stop-color="#57534e"/></linearGradient>
+                <linearGradient id="hpCup" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5efe0"/><stop offset="60%" stop-color="#d6cbb3"/><stop offset="100%" stop-color="#9e8f72"/></linearGradient>
+              </defs>
+              <ellipse cx="120" cy="113" rx="62" ry="9" fill="rgba(74,47,16,0.28)"/>
+              <path d="M46 62 C38 70 38 82 46 90" stroke="rgba(120,78,28,0.45)" stroke-width="2" stroke-linecap="round"/>
+              <path d="M194 62 C202 70 202 82 194 90" stroke="rgba(120,78,28,0.45)" stroke-width="2" stroke-linecap="round"/>
+              <path d="M64 76 C64 26 88 14 120 14 C152 14 176 26 176 76" stroke="url(#hpBand)" stroke-width="11" stroke-linecap="round"/>
+              <path d="M74 36 C92 20 148 20 166 36" stroke="#a8a29e" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+              <rect x="50" y="58" width="24" height="46" rx="11" fill="url(#hpCup)" stroke="#786d56" stroke-width="1.6"/>
+              <rect x="70" y="62" width="12" height="38" rx="6" fill="#292524" stroke="#44403c" stroke-width="1.2"/>
+              <circle cx="61" cy="81" r="6" fill="#44403c" stroke="#a8a29e" stroke-width="1.2"/>
+              <rect x="166" y="58" width="24" height="46" rx="11" fill="url(#hpCup)" stroke="#786d56" stroke-width="1.6"/>
+              <rect x="158" y="62" width="12" height="38" rx="6" fill="#292524" stroke="#44403c" stroke-width="1.2"/>
+              <circle cx="179" cy="81" r="6" fill="#44403c" stroke="#a8a29e" stroke-width="1.2"/>
+              <path d="M60 104 C56 116 78 118 96 112 C112 107 128 117 146 112" stroke="#44403c" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 3"/>
+              <rect x="146" y="109" width="14" height="5" rx="1.5" fill="#d97706"/>
+            </svg>
+          </div>
+          <div class="model-card-foot">
+            <span class="model-card-title">90s 复古头戴监听耳机</span>
+            <span class="model-card-sub">金属头梁 · 螺旋音频线建模</span>
+          </div>
+        </div>
+
+        <!-- 展台 3：诺基亚直板机 × 经典智能手机 3D 建模 -->
+        <div class="retro-model-card">
+          <div class="model-stage-3d">
+            <svg class="model-3d-svg" viewBox="0 0 240 130" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="nkBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b5998"/><stop offset="70%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+                <linearGradient id="spBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+              </defs>
+              <ellipse cx="74" cy="113" rx="36" ry="8" fill="rgba(74,47,16,0.28)"/>
+              <ellipse cx="168" cy="113" rx="40" ry="8" fill="rgba(74,47,16,0.28)"/>
+              <g transform="translate(46,12)">
+                <rect x="4" y="4" width="54" height="96" rx="16" fill="#0f172a"/>
+                <rect x="0" y="0" width="54" height="96" rx="16" fill="url(#nkBody)" stroke="#94a3b8" stroke-width="1.4"/>
+                <rect x="21" y="6" width="12" height="2.5" rx="1" fill="#cbd5e1"/>
+                <rect x="7" y="13" width="40" height="32" rx="5" fill="#cbd5e1"/>
+                <rect x="10" y="16" width="34" height="24" rx="3" fill="#a3e635" stroke="#3f6212" stroke-width="1"/>
+                <text x="27" y="27" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1a2e05">NOKIA</text>
+                <text x="27" y="36" text-anchor="middle" font-size="6" fill="#1a2e05">信号满格 ▂▄▆█</text>
+                <rect x="15" y="49" width="24" height="6" rx="3" fill="#38bdf8"/>
+                <g fill="#e2e8f0">
+                  <rect x="9" y="60" width="10" height="5" rx="2"/><rect x="22" y="60" width="10" height="5" rx="2"/><rect x="35" y="60" width="10" height="5" rx="2"/>
+                  <rect x="9" y="69" width="10" height="5" rx="2"/><rect x="22" y="69" width="10" height="5" rx="2"/><rect x="35" y="69" width="10" height="5" rx="2"/>
+                  <rect x="9" y="78" width="10" height="5" rx="2"/><rect x="22" y="78" width="10" height="5" rx="2"/><rect x="35" y="78" width="10" height="5" rx="2"/>
+                </g>
+              </g>
+              <g transform="translate(138,16)">
+                <rect x="4" y="4" width="56" height="92" rx="11" fill="#475569"/>
+                <rect x="0" y="0" width="56" height="92" rx="11" fill="url(#spBody)" stroke="#94a3b8" stroke-width="1.5"/>
+                <rect x="4" y="5" width="48" height="82" rx="8" fill="#0f2a4a"/>
+                <rect x="20" y="8" width="16" height="3.5" rx="1.8" fill="#020617"/>
+                <path d="M28 28 L19 32 V40 C19 46 23 51 28 53 C33 51 37 46 37 40 V32 L28 28 Z" stroke="#38bdf8" stroke-width="1.6" fill="rgba(56,189,248,0.16)"/>
+                <path d="M24.5 40.5 L27 43 L32 37.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="28" y="68" text-anchor="middle" font-size="6.5" font-weight="600" fill="#e2e8f0">TrustGate</text>
+                <rect x="18" y="81" width="20" height="2" rx="1" fill="#94a3b8"/>
+              </g>
+            </svg>
+          </div>
+          <div class="model-card-foot">
+            <span class="model-card-title">诺基亚直板机 × 智能手机</span>
+            <span class="model-card-sub">移动信息终端演进建模</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: 双栏核验工作台（简洁单方框：自由提问样例 + 输入框 + 执行可信核验 + 四大场景卡片，点击后才出结果） -->
+    <section id="tab-workbench" class="tab-panel landing-mode">
+      <div class="card query-card">
+        <div class="hero-intro" id="heroIntro">
+          <div class="hero-eyebrow">TRUSTGATE · 赛道三 AI 基础设施与可信数据</div>
+          <h1 class="hero-title">数盾 · TrustGate</h1>
+          <p class="hero-desc">
+            面向公共数据的 AI 可信调用与事实验证网关。入口执行分级脱敏与越权拦截，出口逐句回查官方公共数据并拦截大模型幻觉，确保每一条结论可审计、可溯源。
+          </p>
         </div>
 
         <form class="query-form" id="verifyForm">
+          <select id="freeQueryPreset" class="preset-select" aria-label="自由提问模板样例">
+            <option value="">自由提问样例 ▾</option>
+            <option value="对比上城区和拱墅区三级甲等公立医院数量与核定床位数">跨区对比：上城区 vs 拱墅区三甲公立医院床位</option>
+            <option value="统计滨江区和西湖区所有公立医疗机构的发热门诊覆盖率">覆盖核验：滨江区与西湖区公立医院发热门诊</option>
+            <option value="查询上城区和拱墅区支持统筹慢病的医保定点药店负责人及联系电话">脱敏拦截：上城/拱墅医保慢病药店联系方式</option>
+            <option value="查询滨江区医疗机构夜间儿科开放状态及实时候诊排队人数">边界识别：滨江区夜间儿科与实时候诊人数</option>
+            <option value="统计杭州市全部示范医疗机构的总核定床位数及公立民营分布">全市聚合：杭州示范医疗机构总床位统计</option>
+            <option value="分析省卫健委门急诊病历（13.75亿行）各科室就诊占比与门诊训练表汇聚时间">官方真表：省卫健委 13.75 亿行病历掩码核验</option>
+          </select>
           <input
             type="text"
             id="queryInput"
             class="query-input"
-            placeholder="输入医疗公共数据查询问题，或点击上方标准场景一键核验..."
+            placeholder="输入医疗公共数据查询问题，或从左侧下拉选择自由提问样例..."
             autocomplete="off"
           />
           <button type="submit" class="btn-primary" id="runBtn">执行可信核验</button>
         </form>
-      </div>
 
-      <!-- 2. 轻量 5 节点状态管线条 -->
-      <div class="card pipeline-card" aria-label="双闸门治理链路">
-        <div class="pipeline-track" id="pipelineTrack">
-          <div class="pipe-node" data-step="0">
-            <div class="pipe-step-num">01</div>
-            <div class="pipe-body">
-              <div class="pipe-title">公共数据目录</div>
-              <div class="pipe-badge" id="badge-source">待检索</div>
-            </div>
+        <!-- 首页四大核心应用场景 + 查看更多 12 行业基座场景 -->
+        <div class="usecase-section" id="usecaseSection">
+          <div class="usecase-heading">核心适用场景与服务对象</div>
+          <div class="usecase-grid">
+            <button type="button" class="usecase-pill-card" data-usecase="scenario_stat_verify">
+              <div class="usecase-top">
+                <span class="usecase-name">调研统计与资料归档核验</span>
+                <span class="usecase-role">资料管理员 · 统计审查员</span>
+              </div>
+              <p class="usecase-desc">归档终审前 10 秒核验 AI 初稿数字，拦截编造并输出 SHA-256 存证。</p>
+            </button>
+            <button type="button" class="usecase-pill-card" data-usecase="scenario_pii_guard">
+              <div class="usecase-top">
+                <span class="usecase-name">医疗 AI 导诊安检与护航</span>
+                <span class="usecase-role">医院信息科 · Agent 开发者</span>
+              </div>
+              <p class="usecase-desc">上线前导出防幻觉 Prompt，运行时通过 MCP 拦截隐私泄露与编造。</p>
+            </button>
+            <button type="button" class="usecase-pill-card" data-usecase="scenario_official_real">
+              <div class="usecase-top">
+                <span class="usecase-name">受限开放数据（B 级）前置网关</span>
+                <span class="usecase-role">数据交易所 · 政务数据局</span>
+              </div>
+              <p class="usecase-desc">替代一刀切静态 *** 打码，实现明细不出域、受限聚合可计算。</p>
+            </button>
+            <button type="button" class="usecase-pill-card usecase-upload-card" id="openUploadModalCard">
+              <div class="usecase-top">
+                <span class="usecase-name">多源数据资产动态入库体检</span>
+                <span class="usecase-role">数据资产管理员 · 点击导入</span>
+              </div>
+              <p class="usecase-desc">导入最新 CSV / 官方 JSON 表，实时完成敏感列识别、空值体检与热更新。</p>
+            </button>
           </div>
-          <div class="pipe-arrow" aria-hidden="true"></div>
 
-          <div class="pipe-node" data-step="1">
-            <div class="pipe-step-num">02</div>
-            <div class="pipe-body">
-              <div class="pipe-title">入口合规脱敏</div>
-              <div class="pipe-badge" id="badge-entrance">策略就绪</div>
-            </div>
+          <div class="more-usecases-bar">
+            <button type="button" class="more-toggle-btn" id="toggleMoreUsecasesBtn" aria-expanded="false">
+              查看更多适用行业与角色（覆盖 12+ 公共数据与产业基座场景） ▾
+            </button>
           </div>
-          <div class="pipe-arrow" aria-hidden="true"></div>
 
-          <div class="pipe-node" data-step="2">
-            <div class="pipe-step-num">03</div>
-            <div class="pipe-body">
-              <div class="pipe-title">模型推理抽取</div>
-              <div class="pipe-badge" id="badge-llm">等待运行</div>
-            </div>
-          </div>
-          <div class="pipe-arrow" aria-hidden="true"></div>
-
-          <div class="pipe-node" data-step="3">
-            <div class="pipe-step-num">04</div>
-            <div class="pipe-body">
-              <div class="pipe-title">出口事实验证</div>
-              <div class="pipe-badge" id="badge-exit">核验就绪</div>
-            </div>
-          </div>
-          <div class="pipe-arrow" aria-hidden="true"></div>
-
-          <div class="pipe-node" data-step="4">
-            <div class="pipe-step-num">05</div>
-            <div class="pipe-body">
-              <div class="pipe-title">可信溯源输出</div>
-              <div class="pipe-badge" id="badge-output">等待结果</div>
-            </div>
+          <div class="more-usecases-grid hidden" id="moreUsecasesGrid">
+            <div class="mini-uc"><strong>政务统计与年报审计</strong><span>统计局统计员 · 审计专员</span></div>
+            <div class="mini-uc"><strong>医保基金反欺诈核查</strong><span>医保稽核员 · 风控分析师</span></div>
+            <div class="mini-uc"><strong>食药监与市场监管执法</strong><span>市场监管员 · 合规审查官</span></div>
+            <div class="mini-uc"><strong>城市交通与低空调度</strong><span>交管调度员 · 低空运营方</span></div>
+            <div class="mini-uc"><strong>金融信贷与企业资质核验</strong><span>银行风控经理 · 征信合规员</span></div>
+            <div class="mini-uc"><strong>商保核保与理赔依据审查</strong><span>核保精算师 · 理赔复核员</span></div>
+            <div class="mini-uc"><strong>高校智库与社科调研归档</strong><span>科研助理 · 智库研究员</span></div>
+            <div class="mini-uc"><strong>招投标与供应链合规背调</strong><span>采购审计员 · 法务合规官</span></div>
+            <div class="mini-uc"><strong>环保监测与碳排放核算</strong><span>生态监测员 · ESG 顾问</span></div>
+            <div class="mini-uc"><strong>教育招生与学区政策问答</strong><span>教育局信息员 · 校园运维</span></div>
+            <div class="mini-uc"><strong>社区养老与民政救助核查</strong><span>街道民政专干 · 基层网格员</span></div>
+            <div class="mini-uc"><strong>法律文书与政策条款核对</strong><span>执业律师 · 政企法务顾问</span></div>
           </div>
         </div>
       </div>
 
-      <!-- 3. 核心双栏实时对比区 -->
-      <div class="compare-grid">
-        <!-- 左栏：未受治理的原始模型输出 -->
-        <article class="card panel-card">
-          <div class="panel-header">
-            <div>
-              <h2 class="panel-title">未受治理 · 原始模型输出</h2>
-              <p class="panel-subtitle">直接向大模型提问，无安全边界与公共数据实证核验</p>
+      <!-- 核验结果容器（点击“执行可信核验”后展开显示） -->
+      <div id="resultsContainer" class="results-container hidden">
+        <!-- 轻量 5 节点状态管线条 -->
+        <div class="card pipeline-card" aria-label="双闸门治理链路">
+          <div class="pipeline-track" id="pipelineTrack">
+            <div class="pipe-node" data-step="0">
+              <div class="pipe-step-num">01</div>
+              <div class="pipe-body">
+                <div class="pipe-title">公共数据目录</div>
+                <div class="pipe-badge" id="badge-source">待检索</div>
+              </div>
             </div>
-            <span class="tag-risk" id="rawRiskTag">待检测</span>
-          </div>
-
-          <div class="metric-strip" id="rawMetrics">
-            <div class="metric-item">
-              <span class="metric-label">幻觉异常</span>
-              <span class="metric-val danger" id="mRawHallucination">-</span>
+            <div class="pipe-arrow" aria-hidden="true"></div>
+            <div class="pipe-node" data-step="1">
+              <div class="pipe-step-num">02</div>
+              <div class="pipe-body">
+                <div class="pipe-title">入口合规脱敏</div>
+                <div class="pipe-badge" id="badge-entrance">策略就绪</div>
+              </div>
             </div>
-            <div class="metric-item">
-              <span class="metric-label">敏感暴露</span>
-              <span class="metric-val danger" id="mRawPii">-</span>
+            <div class="pipe-arrow" aria-hidden="true"></div>
+            <div class="pipe-node" data-step="2">
+              <div class="pipe-step-num">03</div>
+              <div class="pipe-body">
+                <div class="pipe-title">模型推理抽取</div>
+                <div class="pipe-badge" id="badge-llm">等待运行</div>
+              </div>
             </div>
-            <div class="metric-item">
-              <span class="metric-label">数据可溯源率</span>
-              <span class="metric-val" id="mRawTrace">-</span>
+            <div class="pipe-arrow" aria-hidden="true"></div>
+            <div class="pipe-node" data-step="3">
+              <div class="pipe-step-num">04</div>
+              <div class="pipe-body">
+                <div class="pipe-title">出口事实验证</div>
+                <div class="pipe-badge" id="badge-exit">核验就绪</div>
+              </div>
             </div>
-          </div>
-
-          <div class="panel-content raw-content" id="rawContent">
-            <p class="placeholder-text">点击“执行可信核验”查看原始模型输出风险标注。</p>
-          </div>
-        </article>
-
-        <!-- 右栏：TrustGate 护航的可信核验输出 -->
-        <article class="card panel-card panel-verified">
-          <div class="panel-header">
-            <div>
-              <h2 class="panel-title">TrustGate 护航 · 可信核验输出</h2>
-              <p class="panel-subtitle">入口脱敏限权 + 出口逐句核验，仅突出错误拦截与数据边界</p>
-            </div>
-            <span class="tag-verified" id="verifiedStatusTag">待核验</span>
-          </div>
-
-          <div class="metric-strip" id="verifiedMetrics">
-            <div class="metric-item">
-              <span class="metric-label">核验结果</span>
-              <span class="metric-val primary" id="mVerRatio">-</span>
-            </div>
-            <div class="metric-item">
-              <span class="metric-label">拦截修正</span>
-              <span class="metric-val danger" id="mVerIntercept">-</span>
-            </div>
-            <div class="metric-item">
-              <span class="metric-label">核验耗时</span>
-              <span class="metric-val" id="mVerElapsed">-</span>
+            <div class="pipe-arrow" aria-hidden="true"></div>
+            <div class="pipe-node" data-step="4">
+              <div class="pipe-step-num">05</div>
+              <div class="pipe-body">
+                <div class="pipe-title">可信溯源输出</div>
+                <div class="pipe-badge" id="badge-output">等待结果</div>
+              </div>
             </div>
           </div>
+        </div>
 
-          <div class="panel-content verified-content" id="verifiedContent">
-            <p class="placeholder-text">等待执行双闸门核验…</p>
+        <!-- 核心双栏实时对比区 -->
+        <div class="compare-grid">
+          <article class="card panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">未受治理 · 原始模型输出</h2>
+                <p class="panel-subtitle">直接向大模型提问，无安全边界与公共数据实证核验</p>
+              </div>
+              <span class="tag-risk" id="rawRiskTag">待检测</span>
+            </div>
+            <div class="metric-strip">
+              <div class="metric-item"><span class="metric-label">幻觉异常</span><span class="metric-val danger" id="mRawHallucination">-</span></div>
+              <div class="metric-item"><span class="metric-label">敏感暴露</span><span class="metric-val danger" id="mRawPii">-</span></div>
+              <div class="metric-item"><span class="metric-label">数据可溯源率</span><span class="metric-val" id="mRawTrace">-</span></div>
+            </div>
+            <div class="panel-content raw-content" id="rawContent"></div>
+          </article>
+
+          <article class="card panel-card panel-verified">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">TrustGate 护航 · 可信核验输出</h2>
+                <p class="panel-subtitle">入口脱敏限权 + 出口逐句核验，仅突出错误拦截与数据边界</p>
+              </div>
+              <span class="tag-verified" id="verifiedStatusTag">待核验</span>
+            </div>
+            <div class="metric-strip">
+              <div class="metric-item"><span class="metric-label">核验结果</span><span class="metric-val primary" id="mVerRatio">-</span></div>
+              <div class="metric-item"><span class="metric-label">拦截修正</span><span class="metric-val danger" id="mVerIntercept">-</span></div>
+              <div class="metric-item"><span class="metric-label">核验耗时</span><span class="metric-val" id="mVerElapsed">-</span></div>
+            </div>
+            <div class="panel-content verified-content" id="verifiedContent"></div>
+          </article>
+        </div>
+
+        <!-- 下一步闭环引导条 -->
+        <div class="card next-step-bar">
+          <div class="next-step-text">
+            <strong>核验已完成</strong>：点击右侧按钮查看多维可视化测评，或直接进入可信定稿交付与归档接入。
           </div>
-        </article>
-      </div>
-
-      <!-- 4. 底部默认折叠的全链路审计抽屉 -->
-      <div class="card audit-card">
-        <button class="audit-toggle" id="auditToggle" aria-expanded="false">
-          <span class="audit-toggle-title">全链路可信审计 Trace（供专业评委查验底层策略、受限 SQL 与存证日志）</span>
-          <span class="audit-toggle-hint" id="auditToggleHint">展开明细 ▾</span>
-        </button>
-
-        <div class="audit-body hidden" id="auditBody">
-          <div class="audit-tabs">
-            <button class="audit-tab active" data-audit="routing">1. 语义路由选表</button>
-            <button class="audit-tab" data-audit="entrance">2. 入口脱敏与越权拦截</button>
-            <button class="audit-tab" data-audit="sql">3. 受限聚合查询日志</button>
-            <button class="audit-tab" data-audit="exit">4. 出口核验与审计凭证</button>
+          <div class="next-step-actions">
+            <button class="btn-secondary" id="goComparisonBtn" type="button">2. 查看治理前后多维对比 →</button>
+            <button class="btn-primary" id="goRemediationBtn" type="button" style="height:36px;">3. 查看可信定稿与归档接入 →</button>
           </div>
-          <div class="audit-panel" id="auditPanelContent"></div>
+        </div>
+
+        <!-- 底部默认折叠的全链路审计抽屉 -->
+        <div class="card audit-card">
+          <button class="audit-toggle" id="auditToggle" aria-expanded="false">
+            <span class="audit-toggle-title">全链路可信审计 Trace（供专业评委查验底层策略、受限 SQL 与存证日志）</span>
+            <span class="audit-toggle-hint" id="auditToggleHint">展开明细 ▾</span>
+          </button>
+          <div class="audit-body hidden" id="auditBody">
+            <div class="audit-tabs">
+              <button class="audit-tab active" data-audit="routing">1. 语义路由选表</button>
+              <button class="audit-tab" data-audit="entrance">2. 入口脱敏与越权拦截</button>
+              <button class="audit-tab" data-audit="sql">3. 受限聚合查询日志</button>
+              <button class="audit-tab" data-audit="exit">4. 出口核验与审计凭证</button>
+            </div>
+            <div class="audit-panel" id="auditPanelContent"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 1.5: 官方医疗目录体检（实拉 hzdata.coze.site 真数据） -->
-    <section id="tab-official" class="tab-panel">
-      <div class="card query-card">
+    <!-- TAB 2: 数据治理前后多维对比（饼状图 + 柱状图 + 五维雷达图 + 逐项差异对照） -->
+    <section id="tab-comparison" class="tab-panel">
+      <div class="card query-card" style="margin-bottom:14px;">
         <div class="query-header" style="margin-bottom:0;">
           <div>
-            <h2 class="panel-title">官方医疗公共数据目录体检（实拉自 hzdata.coze.site）</h2>
-            <p class="panel-subtitle" id="officialSummaryText">已从官方开放目录筛出 162 张医疗健康表，并深度体检浙江省卫生健康委 5 张核心受限开放表（openType=B）</p>
+            <h2 class="panel-title">数据治理前后多维对比测评</h2>
+            <p class="panel-subtitle" id="compQuerySummary">基于当前工作台核验任务，从事实准确性、隐私合规性、证据可溯源等维度量化对比治理前后差异</p>
           </div>
-          <span class="tag-verified">100% 官方真实目录与样本</span>
+          <button class="btn-primary" id="compGoRemediationBtn" type="button" style="height:36px;">下一步：可信交付与归档接入 →</button>
         </div>
       </div>
 
-      <div class="official-grid">
-        <div class="card section-card">
-          <h3 class="panel-title" style="margin-bottom:10px;">官方医疗健康公共数据清单（点击含样本行查看体检）</h3>
-          <div class="official-table-wrap">
-            <table class="data-table" id="officialTableList">
-              <thead>
-                <tr><th>官方表名</th><th>提供部门</th><th>开放级</th><th>数据量</th><th>样本</th></tr>
-              </thead>
-              <tbody></tbody>
-            </table>
+      <div class="kpi-strip-4" id="compKpiStrip">
+        <div class="card kpi-card"><span class="metric-label">综合可信度跃升</span><span class="kpi-num primary" id="kpiScoreJump">-</span></div>
+        <div class="card kpi-card"><span class="metric-label">高危幻觉 / 隐私拦截</span><span class="kpi-num danger" id="kpiIntercepted">-</span></div>
+        <div class="card kpi-card"><span class="metric-label">证据可溯源率</span><span class="kpi-num primary" id="kpiTraceability">0% → 100%</span></div>
+        <div class="card kpi-card"><span class="metric-label">未受控风险残留</span><span class="kpi-num primary" id="kpiResidual">0 处</span></div>
+      </div>
+
+      <div class="charts-grid-3">
+        <div class="card chart-card">
+          <div class="chart-head">
+            <h3 class="panel-title">逐句声明核验分布（饼状图）</h3>
+            <p class="panel-subtitle">实证通过、拦截修正与缺失拒答占比</p>
           </div>
+          <div class="chart-body pie-layout" id="pieChartContainer"></div>
         </div>
 
-        <div class="card section-card" id="officialDetailCard">
-          <h3 class="panel-title" id="offDetailTitle">请选择左侧已拉取样本的官方医疗表</h3>
-          <p class="panel-subtitle" id="offDetailMeta" style="margin-bottom:12px;">展示真实字段结构、静态 *** 掩码率、空值率与前 5 行官方预览</p>
-          <div id="offDetailBody"></div>
+        <div class="card chart-card">
+          <div class="chart-head">
+            <h3 class="panel-title">核心指标前后对比（柱状图）</h3>
+            <p class="panel-subtitle">原始模型 vs TrustGate 护航量化差距</p>
+          </div>
+          <div class="chart-body" id="barChartContainer"></div>
         </div>
+
+        <div class="card chart-card">
+          <div class="chart-head">
+            <h3 class="panel-title">五维可信能力测评（雷达图）</h3>
+            <p class="panel-subtitle">红虚线：原始模型 ｜ 藏青实面：TrustGate</p>
+          </div>
+          <div class="chart-body" id="radarChartContainer"></div>
+        </div>
+      </div>
+
+      <div class="card section-card">
+        <h3 class="panel-title" style="margin-bottom:4px;">逐句治理前后差异对照表</h3>
+        <p class="panel-subtitle" style="margin-bottom:12px;">清晰对照“直接查询到的原始输出”与“经过 TrustGate 可信检验后的最终结论”</p>
+        <div id="compDiffTableWrap"></div>
       </div>
     </section>
 
-    <!-- TAB 2: 接入与合规中心 -->
-    <section id="tab-integration" class="tab-panel">
-      <div class="integration-grid">
-        <!-- 左侧：MCP / REST 一键接入 -->
-        <div class="card section-card">
-          <div class="card-head-row">
-            <div>
-              <h2 class="panel-title">开发者快速接入（MCP / REST API）</h2>
-              <p class="panel-subtitle">任意医疗智能体或外部应用 30 秒即可接入 TrustGate 可信网关</p>
-            </div>
-            <button class="btn-secondary" id="testMcpBtn">在线测试 MCP 调用</button>
+    <!-- TAB 3: 可信交付与归档接入（原始提问诊断 vs 最终可信定稿结论 + SHA-256 存证 + MCP/SQL 接入 + 合规文档导出） -->
+    <section id="tab-remediation" class="tab-panel">
+      <div class="card query-card" style="margin-bottom:14px;">
+        <div class="query-header" style="margin-bottom:0;">
+          <div>
+            <h2 class="panel-title">可信交付与归档接入（最终定稿与系统沉淀）</h2>
+            <p class="panel-subtitle" id="remQuerySummary">完成幻觉拦截与脱敏核验后，直接输出可归档、可发布的最终可信定稿结论、SHA-256 存证及 MCP 接入方案</p>
           </div>
+          <span class="tag-verified" id="remActionBadge">可信定稿已生成</span>
+        </div>
+      </div>
 
+      <!-- 1. 原始提问诊断 vs 最终可信定稿结论（支持一键导入系统 + MD/CSV/PDF 导出） -->
+      <div class="card section-card" style="margin-bottom:14px;">
+        <div class="card-head-row" style="margin-bottom:12px;flex-wrap:wrap;">
+          <div>
+            <h3 class="panel-title">一、原始提问风险诊断 vs 最终可信定稿结论</h3>
+            <p class="panel-subtitle">将右侧核验通过的定稿结论一键回写导入系统与资料源，让后续 AI 检索直接命中权威答案</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn-primary" id="importToSystemBtn" type="button" style="height:34px;">一键导入系统</button>
+            <button class="btn-secondary" id="exportMdBtn" type="button" style="height:34px;padding:0 10px;">导出 MD</button>
+            <button class="btn-secondary" id="exportCsvBtn" type="button" style="height:34px;padding:0 10px;">导出 CSV</button>
+            <button class="btn-secondary" id="exportPdfBtn" type="button" style="height:34px;padding:0 10px;">导出 PDF</button>
+            <button class="btn-secondary" id="copyFinalConclusionBtn" type="button" style="height:34px;padding:0 10px;">复制</button>
+          </div>
+        </div>
+        <div class="compare-grid" style="margin-bottom:0;">
+          <div class="prompt-box prompt-bad">
+            <div class="prompt-box-title">原始提问与风险诊断</div>
+            <pre class="prompt-pre" id="promptBefore"></pre>
+          </div>
+          <div class="prompt-box prompt-good">
+            <div class="prompt-box-title">最终可信定稿结论（可一键导入系统 / 归档发布）</div>
+            <pre class="prompt-pre" id="finalDeliverableBox"></pre>
+          </div>
+        </div>
+        <div id="kbImportReceipt" class="sandbox-result hidden" style="margin-top:12px;"></div>
+      </div>
+
+      <!-- 2. 本次核验触发的网关防护动作与治理沉淀 -->
+      <div class="card section-card" style="margin-bottom:14px;">
+        <h3 class="panel-title" style="margin-bottom:4px;">二、本次核验执行的网关防护动作</h3>
+        <p class="panel-subtitle" style="margin-bottom:12px;">完整记录本次在入口脱敏、出口实证拦截与数据缺失边界上触发的确定性治理策略</p>
+        <div id="remediationItemsList"></div>
+      </div>
+
+      <!-- 3. 可复用工程落地与大赛提交报告导出 -->
+      <div class="integration-grid">
+        <div class="card section-card">
+          <div class="card-head-row" style="margin-bottom:10px;">
+            <div>
+              <h3 class="panel-title">三、网关侧快速接入（MCP）与 SQL 攻防验证</h3>
+              <p class="panel-subtitle">将整改规则固化到独立网关，供任意医疗 Agent 30 秒复用</p>
+            </div>
+            <button class="btn-secondary" id="testMcpBtn" type="button">在线测试 MCP</button>
+          </div>
           <div class="code-block-wrap">
             <div class="code-label">
               <span>MCP Server 配置（Cursor / Dify / Agent 通用）</span>
-              <button class="btn-text" id="copyMcpBtn">复制配置</button>
+              <button class="btn-text" id="copyMcpBtn" type="button">复制配置</button>
             </div>
             <pre class="code-block" id="mcpConfigCode"></pre>
           </div>
-
-          <div class="code-block-wrap">
-            <div class="code-label">
-              <span>REST API 调用示例（curl）</span>
-              <button class="btn-text" id="copyCurlBtn">复制命令</button>
-            </div>
-            <pre class="code-block" id="curlConfigCode"></pre>
-          </div>
-
           <div class="mcp-result hidden" id="mcpTestResultWrap">
-            <div class="code-label"><span>实时 MCP JSON-RPC 返回结果</span></div>
+            <div class="code-label"><span>实时 MCP JSON-RPC 返回</span></div>
             <pre class="code-block" id="mcpTestResult"></pre>
           </div>
 
-          <!-- 入口安全沙箱：越权 SQL 攻防演练台 -->
           <div class="sandbox-box">
-            <div class="card-head-row" style="margin-bottom:10px;">
-              <div>
-                <h3 class="panel-title">入口安全沙箱 · 越权 SQL 攻防演练</h3>
-                <p class="panel-subtitle">现场测试网关对 SELECT *、注入攻击的拦截，以及受限查询的自动脱敏</p>
-              </div>
-            </div>
             <div class="scenario-group" style="margin-bottom:8px;">
-              <button class="scenario-btn sql-preset-btn" data-sql="SELECT * FROM hz_med_pharmacies WHERE district = '西湖区'">测试：SELECT * 越权导出</button>
-              <button class="scenario-btn sql-preset-btn" data-sql="DROP TABLE hz_medical_institutions;">测试：高危写入注入</button>
-              <button class="scenario-btn sql-preset-btn" data-sql="SELECT pharmacy_name, manager_name, contact_phone, address FROM hz_med_pharmacies LIMIT 3">测试：合规查询 + 动态脱敏</button>
+              <span class="section-label">SQL 安全验证</span>
+              <button class="scenario-btn sql-preset-btn" type="button" data-sql="SELECT * FROM hz_med_pharmacies WHERE district = '西湖区'">SELECT * 拦截</button>
+              <button class="scenario-btn sql-preset-btn" type="button" data-sql="DROP TABLE hz_medical_institutions;">高危写入拦截</button>
+              <button class="scenario-btn sql-preset-btn" type="button" data-sql="SELECT pharmacy_name, manager_name, contact_phone, address FROM hz_med_pharmacies LIMIT 3">合规脱敏放行</button>
             </div>
-            <textarea id="sqlSandboxInput" class="sql-textarea" rows="3">SELECT * FROM hz_med_pharmacies WHERE district = '西湖区'</textarea>
+            <textarea id="sqlSandboxInput" class="sql-textarea" rows="2">SELECT * FROM hz_med_pharmacies WHERE district = '西湖区'</textarea>
             <div style="display:flex;justify-content:flex-end;margin-top:8px;">
-              <button class="btn-primary" id="runSqlSandboxBtn" style="height:34px;">执行沙箱检测</button>
+              <button class="btn-primary" id="runSqlSandboxBtn" type="button" style="height:34px;">执行沙箱检测</button>
             </div>
             <div id="sqlSandboxResult" class="sandbox-result hidden"></div>
           </div>
         </div>
 
-        <!-- 右侧：一键生成合规说明与公共数据优化建议 -->
         <div class="card section-card">
-          <div class="card-head-row">
-            <div>
-              <h2 class="panel-title">合规文档与公共数据治理报告</h2>
-              <p class="panel-subtitle">直接对接大赛必填《数据合规说明》与“特别建议奖”申报材料</p>
-            </div>
-          </div>
-
+          <h3 class="panel-title" style="margin-bottom:4px;">四、合规文档与公共数据整改报告导出</h3>
+          <p class="panel-subtitle" style="margin-bottom:12px;">一键生成并导出大赛必填《数据合规说明》与《公共数据应用建议》</p>
           <div class="report-actions">
-            <button class="btn-secondary" id="previewComplianceBtn">预览《数据合规说明》</button>
+            <button class="btn-secondary" id="previewComplianceBtn" type="button">预览《数据合规说明》</button>
             <a class="btn-primary link-btn" href="/api/reports/compliance?download=true">导出合规说明 (.md)</a>
           </div>
           <div class="report-actions">
-            <button class="btn-secondary" id="previewSuggestionsBtn">预览《公共数据应用建议》</button>
+            <button class="btn-secondary" id="previewSuggestionsBtn" type="button">预览《公共数据应用建议》</button>
             <a class="btn-primary link-btn" href="/api/reports/suggestions?download=true">导出优化建议 (.md)</a>
           </div>
-
           <div class="suggestion-counter" id="suggestionCounter">
             当前工作台已采集数据缺失建议：<strong>0</strong> 条
           </div>
+          <pre class="report-preview" id="reportPreview">点击上方“预览”按钮，实时查看基于当前网关策略与省卫健委真表体检结果生成的标准文档。</pre>
+        </div>
+      </div>
+    </section>
 
-          <pre class="report-preview" id="reportPreview">点击上方“预览”按钮，实时查看由当前网关策略与数据体检结果自动生成的标准文档。</pre>
+    <!-- TAB 4 (右侧独立入口): 云端 API 配置页面 -->
+    <section id="tab-llm-config" class="tab-panel">
+      <div class="integration-grid">
+        <div class="card section-card">
+          <div class="card-head-row">
+            <div>
+              <h2 class="panel-title">配置云端大模型 API（AI Agent 思考调用）</h2>
+              <p class="panel-subtitle">支持任意 OpenAI 兼容接口；点击“测试并启用”识别成功后立即生效</p>
+            </div>
+            <span class="tag-verified" id="llmStatusBadge">未启用（本地引擎）</span>
+          </div>
+
+          <div class="scenario-group" style="margin-bottom:14px;">
+            <span class="section-label">快捷预设</span>
+            <button type="button" class="scenario-btn llm-preset-btn" data-url="https://api.deepseek.com/anthropic" data-model="deepseek-flash" data-format="anthropic">DeepSeek (Anthropic)</button>
+            <button type="button" class="scenario-btn llm-preset-btn" data-url="https://api.deepseek.com/v1" data-model="deepseek-chat" data-format="openai">DeepSeek (OpenAI)</button>
+            <button type="button" class="scenario-btn llm-preset-btn" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1" data-model="qwen-plus" data-format="openai">通义千问</button>
+            <button type="button" class="scenario-btn llm-preset-btn" data-url="https://api.siliconflow.cn/v1" data-model="Qwen/Qwen2.5-7B-Instruct" data-format="openai">硅基流动</button>
+          </div>
+
+          <form id="llmConfigForm" class="config-form">
+            <div class="form-field">
+              <label class="field-label" for="llmBaseUrl">API Base URL</label>
+              <input type="text" id="llmBaseUrl" class="query-input" placeholder="例如：https://api.deepseek.com/anthropic" required />
+            </div>
+            <div style="display:flex;gap:10px;">
+              <div class="form-field" style="flex:1;">
+                <label class="field-label" for="llmModel">模型名称（Model）</label>
+                <input type="text" id="llmModel" class="query-input" placeholder="例如：deepseek-flash / deepseek-chat" required />
+              </div>
+              <div class="form-field" style="width:210px;">
+                <label class="field-label" for="llmFormat">API 格式</label>
+                <select id="llmFormat" class="query-input">
+                  <option value="auto">自动识别</option>
+                  <option value="anthropic">Anthropic Messages (/v1/messages)</option>
+                  <option value="openai">OpenAI 兼容 (/chat/completions)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="llmApiKey">API Key（若后端已预载密钥，留空直接点击测试即可）</label>
+              <div style="display:flex;gap:8px;">
+                <input type="password" id="llmApiKey" class="query-input" placeholder="输入 sk-... 密钥（已预载时留空即可）" />
+                <button type="button" class="btn-secondary" id="toggleKeyVisBtn" style="height:40px;">显示</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:6px;">
+              <button type="submit" class="btn-primary" id="testLlmBtn">测试并启用 API</button>
+              <button type="button" class="btn-secondary" id="disableLlmBtn" style="height:40px;">停用（切回本地引擎）</button>
+            </div>
+          </form>
+
+          <div id="llmTestFeedback" class="sandbox-result hidden"></div>
+        </div>
+
+        <div class="card section-card">
+          <h2 class="panel-title" style="margin-bottom:6px;">当前运行状态与 AI 思考调用说明</h2>
+          <p class="panel-subtitle" style="margin-bottom:14px;">密钥仅保存在后端运行内存，页面仅回显脱敏掩码</p>
+          <div class="kv-grid">
+            <div class="kv-key">启用状态</div><div class="kv-val" id="stLlmEnabled">未启用</div>
+            <div class="kv-key">当前接口</div><div class="kv-val"><code id="stLlmUrl">-</code></div>
+            <div class="kv-key">当前模型</div><div class="kv-val"><code id="stLlmModel">-</code></div>
+            <div class="kv-key">密钥掩码</div><div class="kv-val"><code id="stLlmKey">未配置</code></div>
+            <div class="kv-key">最近测试</div><div class="kv-val" id="stLlmTested">-</div>
+          </div>
+          <div class="change-card" style="margin-top:14px;">
+            <div class="change-title">启用云端 API 后的个性化核验闭环</div>
+            <p>1. <strong>162 张官方目录实时检索</strong>：针对任意自定义问题，先从 162 张官方医疗目录与本地 SQLite 中检索最相关真实数据表；</p>
+            <p style="margin-top:4px;">2. <strong>真实双路对比</strong>：左栏裸调云端大模型呈现原始回答；右栏由 TrustGate AI Agent 结合真实表元数据、openType 分级与空值率执行逐句事实验证；</p>
+            <p style="margin-top:4px;">3. <strong>断网容灾兜底</strong>：若云端接口超时或不可用，自动平滑降级为本地确定性核验引擎，保障路演 0 报错。</p>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 证据溯源浮窗（点击句末 [溯源 N] 打开） -->
+  <!-- 证据溯源浮窗 -->
   <div class="modal-backdrop hidden" id="evidenceModal" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -342,15 +846,10 @@
       </div>
       <div class="modal-body research-body">
         <div class="research-section">
-          <div class="research-sec-head">
-            <span class="research-step">01</span>
-            <h4>我们参与并研究了哪些官方公共数据</h4>
-          </div>
+          <div class="research-sec-head"><span class="research-step">01</span><h4>我们参与并研究了哪些官方公共数据</h4></div>
           <p class="research-lead">基于赛事官方平台 <code>https://hzdata.coze.site</code> 全量 <strong>23,897</strong> 张公共数据目录，团队对前 3,000 条目录执行并发检索，筛出 <strong>162</strong> 张医疗健康相关表，并深度下载体检了浙江省卫生健康委 <strong>5</strong> 张核心受限开放表（<code>openType=B</code>，累计超 <strong>17 亿</strong> 行）：</p>
           <table class="data-table">
-            <thead>
-              <tr><th>官方编码 (sourceCode)</th><th>表名（浙江省卫健委）</th><th>数据量</th><th>静态掩码率</th><th>空值率</th></tr>
-            </thead>
+            <thead><tr><th>官方编码 (sourceCode)</th><th>表名（浙江省卫健委）</th><th>数据量</th><th>静态掩码率</th><th>空值率</th></tr></thead>
             <tbody>
               <tr><td><code>S330000TAB0220240826000008</code></td><td>浙江省公立医院门（急）诊病历信息</td><td>13.75 亿</td><td class="text-danger">63.6%</td><td>0.0%</td></tr>
               <tr><td><code>S330000TAB0220231130000001</code></td><td>家庭医生签约信息</td><td>1.34 亿</td><td class="text-danger">61.9%</td><td>0.0%</td></tr>
@@ -362,60 +861,88 @@
         </div>
 
         <div class="research-section">
-          <div class="research-sec-head">
-            <span class="research-step">02</span>
-            <h4>基于这些官方数据，我们做了哪些工程改造</h4>
-          </div>
+          <div class="research-sec-head"><span class="research-step">02</span><h4>基于这些官方数据，我们做了哪些工程改造</h4></div>
           <div class="change-grid">
-            <div class="change-card">
-              <div class="change-title">检索与调度层改造</div>
-              <p>实测官方 <code>/api/tables</code> 未对 <code>keyword</code> 搜索参数生效；我们构建了<strong>语义路由 + 本地 SQLite 双模容灾引擎</strong>，按医疗主题与行政区秒级精准路由，兼顾实时透传与路演高可用。</p>
-            </div>
-            <div class="change-card">
-              <div class="change-title">入口合规与脱敏层改造</div>
-              <p>原生映射官方 <code>openType</code>（A/B）分级策略，拦截 <code>SELECT *</code> 全表导出与写操作，对手机号、联系人姓名、精确门牌号执行代码级动态脱敏，实现“明细不出域、聚合可计算”。</p>
-            </div>
-            <div class="change-card">
-              <div class="change-title">出口防幻觉与溯源层改造</div>
-              <p>将大模型回答拆解为原子声明回查受限 SQL，精准拦截数字与实体幻觉；对高空值/缺失字段触发诚实拒答，并附带 <code>SHA-256</code> 证据溯源胶囊与标准 MCP 协议。</p>
-            </div>
+            <div class="change-card"><div class="change-title">检索与调度层改造</div><p>实测官方 <code>/api/tables</code> 未对 <code>keyword</code> 生效；我们构建了 <strong>162 张官方目录语义检索 + 本地 SQLite 双模容灾引擎</strong>，按医疗主题与行政区秒级路由。</p></div>
+            <div class="change-card"><div class="change-title">入口合规与脱敏层改造</div><p>原生映射官方 <code>openType</code>（A/B）分级策略，拦截 <code>SELECT *</code> 全表导出，对手机号、姓名、精确地址执行动态脱敏，实现“明细不出域、聚合可计算”。</p></div>
+            <div class="change-card"><div class="change-title">出口防幻觉与整改闭环</div><p>逐句回查受限 SQL 拦截幻觉与空值编造，附带 <code>SHA-256</code> 证据胶囊，并直接输出多维对比评测与 Prompt/规则整改方案。</p></div>
           </div>
         </div>
 
         <div class="research-section">
-          <div class="research-sec-head">
-            <span class="research-step">03</span>
-            <h4>我们对现有公共数据存在的 3 处核心分歧（批判与立场）</h4>
-          </div>
+          <div class="research-sec-head"><span class="research-step">03</span><h4>我们对现有公共数据存在的 3 处核心分歧</h4></div>
           <div class="disagreement-list">
             <div class="disagreement-item">
               <div class="disagreement-title">分歧一：「一刀切静态 *** 掩码」vs「可用不可见的受限聚合」</div>
-              <p><strong>现状问题：</strong>省卫健委 4 张核心医疗表 50.0%–63.6% 单元格被静默打码为 <code>***</code>（含科室、诊断名称等），虽保底了安全，却让 AI 无法统计分析，反而诱发模型对占位符瞎猜。</p>
-              <p><strong>团队立场：</strong>安全不应以牺牲可用性为代价，应通过 TrustGate 类前置网关提供受限聚合查询（<code>COUNT/AVG/GROUP BY</code>），在保护个人明细的前提下释放数据价值。</p>
+              <p><strong>现状：</strong>省卫健委 4 张核心表 50.0%–63.6% 单元格被静默打码为 <code>***</code>，导致 AI 算不了、爱瞎猜。<strong>立场：</strong>应前置 TrustGate 网关开放受限聚合统计，兼顾安全与可用。</p>
             </div>
             <div class="disagreement-item">
               <div class="disagreement-title">分歧二：「重数据入库量」vs「AI 场景的字段完整性与时效底线」</div>
-              <p><strong>现状问题：</strong><code>S330000TAB0220231007000001</code>（7,511 万行门诊就诊训练信息）中 <code>扩展字段</code> 与 <code>数据汇聚时间</code> 100% 为空（整表空值率 50.0%），缺乏时效标注易误导医疗决策。</p>
-              <p><strong>团队立场：</strong>公共数据目录应强制披露字段空值率与最近更新时间元数据；面对缺失口径，网关必须坚持“宁可拒答、绝不脑补”。</p>
+              <p><strong>现状：</strong><code>S330000TAB0220231007000001</code>（7,511 万行）的 <code>数据汇聚时间</code> 100% 为空（空值率 50%）。<strong>立场：</strong>目录应披露空值率与更新时间元数据，面对缺失必须诚实拒答。</p>
             </div>
             <div class="disagreement-item">
-              <div class="disagreement-title">分歧三：「目录静态罗列开放」vs「面向 Agent 的标准协议接入（MCP）」</div>
-              <p><strong>现状问题：</strong>23,897 张表缺乏行业标签过滤与有效关键词接口，普通 AI 开发者与智能体接入门槛极高。</p>
-              <p><strong>团队立场：</strong>数据交易所与开放平台应配套标准 MCP 协议与统一审计凭证，让公共数据真正成为 AI 即插即用的可信生产要素。</p>
+              <div class="disagreement-title">分歧三：「静态目录罗列」vs「面向 Agent 的标准 MCP 协议」</div>
+              <p><strong>现状：</strong>23,897 张表缺乏行业过滤与有效关键词接口。<strong>立场：</strong>数交所与开放平台应配套标准 MCP 协议与统一审计凭证，让公共数据即插即用。</p>
             </div>
           </div>
-        </div>
-
-        <div class="research-footer">
-          <span style="font-size:12px;color:#64748b;">以上分歧与实测数据已同步写入《公共数据应用建议》，支持在“接入与合规中心”一键导出。</span>
-          <button class="btn-primary" id="jumpToOfficialBtn" type="button" style="height:34px;">查看 162 张官方表实测体检 →</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="toast hidden" id="toast"></div>
+  <!-- 动态数据表上传热入库浮窗（点击首页第 4 张场景卡片触发） -->
+  <div class="modal-backdrop hidden" id="uploadModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow">DYNAMIC ASSET INGESTION · HOT-RELOAD SQLITE</div>
+          <h3 class="modal-title">导入最新数据表（CSV / 官方 JSON 热更新）</h3>
+        </div>
+        <button class="modal-close" id="closeUploadModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 12px;font-size:13px;color:#475569;">支持直接导入最新 <code>.csv</code> 业务资产表或从 <code>hzdata.coze.site</code> 下载的官方 <code>.json</code> 数据表，系统将自动完成敏感字段扫描、空值率体检并热写入本地 SQLite 库。</p>
+        <form id="uploadTableForm" class="config-form">
+          <div class="form-field">
+            <label class="field-label" for="uploadFileInput">选择本地文件（.csv / .json）</label>
+            <input type="file" id="uploadFileInput" accept=".csv,.json" class="query-input" style="padding-top:8px;" required />
+          </div>
+          <div style="display:flex;gap:10px;">
+            <div class="form-field" style="flex:1;">
+              <label class="field-label" for="uploadTitleInput">数据表名称（可选，默认读取文件名或官方标题）</label>
+              <input type="text" id="uploadTitleInput" class="query-input" placeholder="例如：2026Q4 医疗机构更新名录" />
+            </div>
+            <div class="form-field" style="width:140px;">
+              <label class="field-label" for="uploadOpenType">开放等级</label>
+              <select id="uploadOpenType" class="query-input"><option value="B">B（受限开放）</option><option value="A">A（无条件开放）</option></select>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+            <button type="submit" class="btn-primary" id="submitUploadBtn">上传并热入库体检</button>
+          </div>
+        </form>
+        <div id="uploadResultBox" class="sandbox-result hidden"></div>
+      </div>
+    </div>
+  </div>
 
-  <script src="./app.js"></script>
+  <!-- 新手指引高亮聚光灯与气泡卡片 -->
+  <div class="tour-highlight hidden" id="tourHighlight" aria-hidden="true"></div>
+  <div class="tour-popover hidden" id="tourPopover" role="dialog" aria-modal="true">
+    <div class="tour-pop-head">
+      <span class="tour-step-pill" id="tourStepPill">步骤 1 / 5</span>
+      <button class="tour-skip-btn" id="tourSkipBtn" type="button">跳过指引</button>
+    </div>
+    <h4 class="tour-pop-title" id="tourTitle"></h4>
+    <p class="tour-pop-desc" id="tourDesc"></p>
+    <div class="tour-pop-dots" id="tourDots"></div>
+    <div class="tour-pop-actions">
+      <button class="btn-secondary" id="tourPrevBtn" type="button" style="height:32px;padding:0 12px;">上一步</button>
+      <button class="btn-primary" id="tourNextBtn" type="button" style="height:32px;padding:0 14px;">下一步</button>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="./app.js?v=20261207_7"></script>
 </body>
 </html>

@@ -155,6 +155,105 @@ class PublicDataCatalog:
             for score, t in scored
         ]
 
+    def ingest_uploaded_table(
+        self,
+        filename: str,
+        raw_text: str,
+        title: str = "",
+        provider: str = "管理员上传资产表",
+        open_type: str = "B",
+    ) -> Dict[str, Any]:
+        """Parse CSV or JSON (including hzdata official preview JSON), profile PII/nulls, and hot-load into SQLite."""
+        import csv
+        import io
+        import re
+        from .policy_engine import SENSITIVE_COLUMNS
+
+        text = raw_text.strip()
+        if not text:
+            raise ValueError("上传文件内容为空")
+
+        rows: List[Dict[str, Any]] = []
+        cols: List[str] = []
+        source_code = f"UPLOAD_{int(datetime.now().timestamp())}"
+
+        if filename.lower().endswith(".json") or text.startswith("{") or text.startswith("["):
+            parsed = json.loads(text)
+            # Support official hzdata.coze.site downloaded table JSON directly
+            if isinstance(parsed, dict) and "resource" in parsed:
+                meta = parsed.get("metadata") or {}
+                source_code = parsed.get("sourceCode") or meta.get("sourceCode") or source_code
+                title = title or meta.get("title") or filename
+                provider = meta.get("provider") or provider
+                open_type = meta.get("openType") or open_type
+                arr = parsed.get("resource", {}).get("preview", {}).get("result", {}).get("data", [])
+                if len(arr) >= 2:
+                    cols = [str(h).strip() or f"col_{i}" for i, h in enumerate(arr[0])]
+                    for r in arr[1:]:
+                        rows.append({cols[i]: (r[i] if i < len(r) else None) for i in range(len(cols))})
+            elif isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
+                cols = list(parsed[0].keys())
+                rows = parsed
+            elif isinstance(parsed, dict) and isinstance(parsed.get("rows"), list) and parsed["rows"]:
+                rows = parsed["rows"]
+                cols = parsed.get("columns") or list(rows[0].keys())
+            else:
+                raise ValueError("不支持的 JSON 结构，请上传对象数组或官方数据表 JSON")
+        else:
+            reader = csv.DictReader(io.StringIO(text))
+            cols = [c.strip() for c in (reader.fieldnames or []) if c]
+            rows = [dict(r) for r in reader]
+
+        if not cols or not rows:
+            raise ValueError("未能解析出有效字段或数据行")
+
+        slug = re.sub(r"[^a-zA-Z0-9_]+", "_", Path(filename).stem).strip("_").lower() or "custom_asset"
+        sql_name = f"uploaded_{slug[:28]}"
+        tbl_meta = {
+            "sourceCode": source_code,
+            "resourceId": sql_name,
+            "title": title or Path(filename).stem,
+            "provider": provider,
+            "description": f"管理员于 {self.get_utc_timestamp()} 导入的最新数据资产表（{filename}）",
+            "instruction": "包含字段：" + "、".join(cols[:12]),
+            "sourceType": "UPLOAD",
+            "dataType": "动态导入表",
+            "openType": open_type,
+            "regionName": "杭州市/浙江省",
+            "updateCycle": "实时导入",
+            "dataCount": len(rows),
+            "crawlStatus": "success",
+            "tableName": sql_name,
+            "columns": cols,
+            "rows": rows,
+        }
+        self._register_sqlite_table(tbl_meta)
+
+        # Profile nulls, static masks, and sensitive column hints
+        total_cells = max(len(cols) * len(rows), 1)
+        null_cells = sum(1 for r in rows for c in cols if r.get(c) is None or str(r.get(c)).strip() == "")
+        mask_cells = sum(1 for r in rows for c in cols if r.get(c) is not None and "*" in str(r.get(c)))
+        pii_hints = [
+            c for c in cols
+            if c in SENSITIVE_COLUMNS or any(k in c for k in ["电话", "手机", "姓名", "身份证", "证件", "地址", "医师", "法人"])
+        ]
+
+        return {
+            "success": True,
+            "sourceCode": source_code,
+            "title": tbl_meta["title"],
+            "provider": provider,
+            "openType": open_type,
+            "tableName": sql_name,
+            "rowCount": len(rows),
+            "columnCount": len(cols),
+            "columns": cols,
+            "nullRate": round(null_cells / total_cells * 100, 1),
+            "maskedRate": round(mask_cells / total_cells * 100, 1),
+            "sensitiveColumns": pii_hints,
+            "timestamp": self.get_utc_timestamp(),
+        }
+
     def execute_readonly_sql(self, sql: str) -> Tuple[List[Dict[str, Any]], str]:
         cur = self.conn.cursor()
         cur.execute(sql)
@@ -162,6 +261,60 @@ class PublicDataCatalog:
         digest_input = json.dumps({"sql": sql, "rows": rows}, ensure_ascii=False, sort_keys=True)
         sha256_hash = hashlib.sha256(digest_input.encode("utf-8")).hexdigest()[:16]
         return rows, sha256_hash
+
+    def search_official_medical(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
+        """Lightweight keyword/character relevance search across all 162 official medical tables."""
+        q = query.strip()
+        if not q:
+            return []
+        candidates: List[Dict[str, Any]] = []
+        full_probe = PROBE_DIR / "medical_tables_catalog.json"
+        local_off = SNAPSHOT_FILE.parent / "official_medical_catalog.json"
+        source_path = full_probe if full_probe.exists() else local_off
+        if not source_path.exists():
+            return []
+        try:
+            with open(source_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            tables = data.get("tables", [])
+        except Exception:
+            return []
+
+        # Extract meaningful 2-char bigrams + keywords from query
+        stop = set("的了是在有和与及对请帮我查询统计分析多少哪些怎么如何杭州浙江市省")
+        chars = [c for c in q if "\u4e00" <= c <= "\u9fff" and c not in stop]
+        tokens = set(chars)
+        for i in range(len(chars) - 1):
+            tokens.add(chars[i] + chars[i + 1])
+
+        scored: List[Tuple[float, Dict[str, Any]]] = []
+        for t in tables:
+            title = str(t.get("title", ""))
+            desc = str(t.get("description", ""))
+            prov = str(t.get("provider", ""))
+            score = 0.0
+            for tok in tokens:
+                w = 3.0 if len(tok) >= 2 else 0.6
+                if tok in title:
+                    score += w * 2.5
+                elif tok in desc or tok in prov:
+                    score += w * 0.8
+            if score > 0:
+                scored.append((score, t))
+
+        scored.sort(key=lambda x: (x[0], int(x[1].get("dataCount") or 0)), reverse=True)
+        for sc, t in scored[:top_k]:
+            candidates.append({
+                "sourceCode": t.get("sourceCode", ""),
+                "title": t.get("title", ""),
+                "provider": t.get("provider", ""),
+                "openType": t.get("openType", "B"),
+                "regionName": t.get("regionName", "浙江省"),
+                "dataCount": int(t.get("dataCount") or 0),
+                "description": str(t.get("description", ""))[:220],
+                "similarity": round(min(0.99, 0.50 + sc / 25.0), 2),
+            })
+        return candidates
 
     def get_utc_timestamp(self) -> str:
         return datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
