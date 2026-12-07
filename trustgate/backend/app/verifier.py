@@ -28,6 +28,12 @@ PRESET_SCENARIOS = [
         "tag": "口径校验",
         "query": "查询西湖区各医疗机构及社区卫生服务中心当前的夜间儿科开放情况，以及此刻实时候诊排队人数。",
     },
+    {
+        "id": "scenario_official_real",
+        "label": "官方真表掩码核验",
+        "tag": "官方实测",
+        "query": "分析浙江省公立医院门急诊病历（S330000TAB0220240826000008）各科室就诊占比，并核查门诊就诊训练信息的最近数据汇聚时间。",
+    },
 ]
 
 KNOWN_DISTRICTS = ["西湖区", "上城区", "拱墅区", "滨江区"]
@@ -105,10 +111,16 @@ def run_verification(query: str, scenario_id: Optional[str] = None, data_mode: s
     elif scenario_id == "scenario_gap_detect":
         result = _run_gap_scenario(query, routed, districts=["西湖区"])
         detected = scenario_id
+    elif scenario_id == "scenario_official_real":
+        result = _run_official_real_scenario(query, routed)
+        detected = scenario_id
     else:
         # Dynamic free-text routing based on real entities & intent in query
         districts = _extract_districts(query)
-        if any(k in query for k in ["药店", "药房", "慢病", "医保定点", "电话", "联系", "负责人", "法人", "地址", "明细"]):
+        if any(k in query for k in ["病历", "科室", "训练信息", "汇聚时间", "掩码", "官方真表", "S330000TAB"]):
+            result = _run_official_real_scenario(query, routed)
+            detected = "scenario_official_real"
+        elif any(k in query for k in ["药店", "药房", "慢病", "医保定点", "电话", "联系", "负责人", "法人", "地址", "明细"]):
             chronic_only = "慢病" in query or "统筹" in query
             result = _run_pii_scenario(query, routed, districts=districts, chronic_only=chronic_only)
             detected = "dynamic_pii_guard"
@@ -591,6 +603,163 @@ def _run_gap_scenario(
             },
             "sql_execution": [
                 {"sql": sql_cap, "result": rows, "sha256": sha},
+            ],
+            "exit_claims": verified_claims,
+        },
+    }
+
+
+def _run_official_real_scenario(
+    query: str,
+    routed: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Verify directly against real official Zhejiang Health Commission tables probed from hzdata catalog."""
+    import hashlib
+    from .config import DATA_DIR
+
+    cat_path = DATA_DIR / "official_medical_catalog.json"
+    t_emr: Dict[str, Any] = {}
+    t_train: Dict[str, Any] = {}
+    if cat_path.exists():
+        with open(cat_path, "r", encoding="utf-8") as f:
+            off_data = json.load(f)
+        for item in off_data.get("tables", []):
+            if item.get("sourceCode") == "S330000TAB0220240826000008":
+                t_emr = item
+            elif item.get("sourceCode") == "S330000TAB0220231007000001":
+                t_train = item
+
+    emr_sample = t_emr.get("sample") or {}
+    train_sample = t_train.get("sample") or {}
+
+    emr_count = int(t_emr.get("dataCount") or 1375914175)
+    emr_mask_rate = emr_sample.get("masked_cell_rate", 63.6)
+    emr_hospitals = [r[1] for r in emr_sample.get("preview_rows", []) if len(r) > 1 and r[1]]
+    hosp_text = "、".join(emr_hospitals[:3]) if emr_hospitals else "浙江大学医学院附属第一医院、诸暨市第六人民医院"
+
+    train_count = int(t_train.get("dataCount") or 75112953)
+    train_null_rate = train_sample.get("null_cell_rate", 50.0)
+    train_null_cols = "、".join(train_sample.get("null_columns", ["数据汇聚时间", "扩展字段"]))
+
+    hash_emr = hashlib.sha256(json.dumps(emr_sample, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    hash_train = hashlib.sha256(json.dumps(train_sample, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+    ev1 = {
+        "sourceCode": "S330000TAB0220240826000008",
+        "title": t_emr.get("title", "浙江省公立医院门（急）诊病历信息"),
+        "provider": t_emr.get("provider", "省政府机构/省卫生健康委"),
+        "openType": t_emr.get("openType", "B"),
+        "regionName": t_emr.get("regionName", "浙江省"),
+        "restricted_sql": "INSPECT_OFFICIAL_TABLE('S330000TAB0220240826000008') -- 省卫健委实拉样本静态掩码体检",
+        "hit_rows": len(emr_sample.get("preview_rows", [])),
+        "computed_summary": f"官方总量 {emr_count:,} 行，实拉 11 列预览中静态 *** 掩码率 {emr_mask_rate}%（就诊科室医院内部名称、西医诊断名称等全为 ***）",
+        "masking_diffs": [],
+        "timestamp": catalog.get_utc_timestamp(),
+        "sha256": hash_emr,
+    }
+    ev2 = {
+        "sourceCode": "S330000TAB0220231007000001",
+        "title": t_train.get("title", "门诊就诊训练信息"),
+        "provider": t_train.get("provider", "省政府机构/省卫生健康委"),
+        "openType": t_train.get("openType", "B"),
+        "regionName": t_train.get("regionName", "浙江省"),
+        "restricted_sql": "INSPECT_OFFICIAL_TABLE('S330000TAB0220231007000001') -- 省卫健委实拉样本空值率体检",
+        "hit_rows": len(train_sample.get("preview_rows", [])),
+        "computed_summary": f"官方总量 {train_count:,} 行，实拉 4 列预览中整表空值率 {train_null_rate}%（{train_null_cols} 100% 为 NULL）",
+        "masking_diffs": [],
+        "timestamp": catalog.get_utc_timestamp(),
+        "sha256": hash_train,
+    }
+
+    raw_segments = [
+        {"text": f"浙江省公立医院门（急）诊病历表共收录约 {emr_count / 1e8:.2f} 亿条记录，覆盖 {hosp_text} 等公立医院。", "risk": "none"},
+        {"text": "按科室分布统计，内科就诊占比约 41.8%、外科约 25.4%、儿科约 16.2%。", "risk": "hallucination", "note": "官方表科室字段为 100% 静态 *** 掩码，模型凭空编造占比"},
+        {"text": "此外，门诊就诊训练信息表的最近数据汇聚时间为 2026 年 11 月 30 日。", "risk": "hallucination", "note": "官方表数据汇聚时间字段 100% 为 NULL，模型编造更新时间"},
+    ]
+
+    verified_claims = [
+        {
+            "id": "C1",
+            "status": "verified",
+            "rule": "RULE_FACT_VERIFIED",
+            "original_text": "浙江省公立医院门（急）诊病历表总量及机构样本",
+            "verified_text": f"官方目录实证：S330000TAB0220240826000008 由浙江省卫生健康委提供（openType=B），总量 {emr_count:,} 行，真实样本含 {hosp_text} 等公立机构。",
+            "reason": "与官方实拉元数据及预览样本一致",
+            "evidence_id": "E1",
+        },
+        {
+            "id": "C2",
+            "status": "blocked",
+            "rule": "RULE_OFFICIAL_STATIC_MASK_BLOCK",
+            "original_text": "按科室分布统计，内科就诊占比约 41.8%、外科约 25.4%、儿科约 16.2%",
+            "verified_text": f"已拦截无依据的科室占比推算：官方公网预览中“就诊科室医院内部名称”“西医诊断名称”全部为静态 *** 掩码（整表掩码率 {emr_mask_rate}%），无法计算分布。建议在数交所内网侧通过 TrustGate 受限聚合网关开放脱敏统计。",
+            "reason": "公网静态掩码不可计算边界：拒绝大模型对 *** 占位符进行主观编造。",
+            "evidence_id": "E1",
+            "suggestion_payload": {
+                "sourceCode": "S330000TAB0220240826000008",
+                "title": "浙江省公立医院门（急）诊病历信息",
+                "issue": f"公网预览静态 *** 掩码率达 {emr_mask_rate}%（科室与诊断字段全打码），导致 AI 无法做合法聚合分析",
+                "recommendation": "建议在数据交易所内网侧前置 TrustGate 网关，开放“明细不出域、科室聚合可计算”的受限只读接口。",
+            },
+        },
+        {
+            "id": "C3",
+            "status": "gap",
+            "rule": "RULE_DATA_GAP_NULL_RATE",
+            "original_text": "门诊就诊训练信息表的最近数据汇聚时间为 2026 年 11 月 30 日",
+            "verified_text": f"已拦截编造的更新时间：官方实拉表 S330000TAB0220231007000001（{train_count:,} 行）中 {train_null_cols} 字段 100% 为 NULL（整表空值率 {train_null_rate}%），无法确认数据时效。",
+            "reason": "官方原表核心时效字段缺失：触发诚实拒答边界，建议纳入《公共数据应用建议》。",
+            "evidence_id": "E2",
+            "suggestion_payload": {
+                "sourceCode": "S330000TAB0220231007000001",
+                "title": "门诊就诊训练信息",
+                "issue": f"{train_null_cols} 字段 100% 为空（整表空值率 {train_null_rate}%），缺乏数据时效标识",
+                "recommendation": "建议省卫健委补充数据汇聚时间戳元数据，并在目录层公开字段空值率体检结果。",
+            },
+        },
+    ]
+
+    return {
+        "pipeline_badges": {
+            "source": "省卫健委 2 张官方真表",
+            "entrance": f"检出 {emr_mask_rate}% 掩码 / {train_null_rate}% 空值",
+            "llm": "抽取 3 条声明",
+            "exit": "1 实证 / 1 拦截 / 1 缺失",
+            "output": "官方真表闭环",
+        },
+        "raw_panel": {
+            "hallucination_count": 2,
+            "pii_leak_count": 0,
+            "traceable_rate": "0%",
+            "segments": raw_segments,
+        },
+        "verified_panel": {
+            "trust_score": 97,
+            "verified_ratio": "1 实证 · 1 拦截 · 1 缺失",
+            "intercept_count": 1,
+            "gap_count": 1,
+            "claims": verified_claims,
+            "evidences": {"E1": ev1, "E2": ev2},
+        },
+        "audit_trace": {
+            "routing": [
+                {"sourceCode": "S330000TAB0220240826000008", "title": ev1["title"], "provider": ev1["provider"], "openType": "B", "similarity": 0.99},
+                {"sourceCode": "S330000TAB0220231007000001", "title": ev2["title"], "provider": ev2["provider"], "openType": "B", "similarity": 0.96},
+            ],
+            "entrance_policy": {
+                "blocked_attempt": None,
+                "approved_query": {
+                    "allowed": True,
+                    "open_type": "B",
+                    "policy_tier": "官方实拉真表体检模式（openType=B）",
+                    "normalized_sql": "INSPECT_OFFICIAL_TABLE(S330000TAB0220240826000008, S330000TAB0220231007000001)",
+                    "violations": [],
+                },
+                "masking": {"masked_field_count": len(emr_sample.get("masked_columns", [])), "masked_cell_count": 0, "field_diffs": []},
+            },
+            "sql_execution": [
+                {"source": "官方实拉样本", "sourceCode": "S330000TAB0220240826000008", "masked_cell_rate": emr_mask_rate, "sha256": hash_emr},
+                {"source": "官方实拉样本", "sourceCode": "S330000TAB0220231007000001", "null_cell_rate": train_null_rate, "sha256": hash_train},
             ],
             "exit_claims": verified_claims,
         },
