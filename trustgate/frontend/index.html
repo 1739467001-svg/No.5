@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>数盾 · TrustGate — 公共数据 AI 可信调用与事实验证网关</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f2a4a' stroke-width='2'%3E%3Cpath d='M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z'/%3E%3Cpath d='M9 12.2L11.2 14.4L15.6 9.8'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -19,16 +20,18 @@
         </div>
         <div>
           <div class="brand-title">数盾 · TrustGate</div>
-          <div class="brand-sub">公共数据 AI 可信调用与事实验证网关</div>
+          <div class="brand-sub">公共数据 AI 可信调用与事实验证网关 · No.5</div>
         </div>
       </div>
 
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="workbench" role="tab">双栏核验工作台</button>
+        <button class="nav-tab" data-tab="official" role="tab">官方医疗目录体检</button>
         <button class="nav-tab" data-tab="integration" role="tab">接入与合规中心</button>
       </nav>
 
       <div class="topbar-status">
+        <button class="research-trigger-btn" id="openResearchModalBtn" type="button">数据研究与分歧纪要</button>
         <span class="status-pill" id="dataModeBadge">
           <span class="status-dot"></span>
           <span id="dataModeText">在线透传 / 本地快照容灾</span>
@@ -196,6 +199,39 @@
       </div>
     </section>
 
+    <!-- TAB 1.5: 官方医疗目录体检（实拉 hzdata.coze.site 真数据） -->
+    <section id="tab-official" class="tab-panel">
+      <div class="card query-card">
+        <div class="query-header" style="margin-bottom:0;">
+          <div>
+            <h2 class="panel-title">官方医疗公共数据目录体检（实拉自 hzdata.coze.site）</h2>
+            <p class="panel-subtitle" id="officialSummaryText">已从官方开放目录筛出 162 张医疗健康表，并深度体检浙江省卫生健康委 5 张核心受限开放表（openType=B）</p>
+          </div>
+          <span class="tag-verified">100% 官方真实目录与样本</span>
+        </div>
+      </div>
+
+      <div class="official-grid">
+        <div class="card section-card">
+          <h3 class="panel-title" style="margin-bottom:10px;">官方医疗健康公共数据清单（点击含样本行查看体检）</h3>
+          <div class="official-table-wrap">
+            <table class="data-table" id="officialTableList">
+              <thead>
+                <tr><th>官方表名</th><th>提供部门</th><th>开放级</th><th>数据量</th><th>样本</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card section-card" id="officialDetailCard">
+          <h3 class="panel-title" id="offDetailTitle">请选择左侧已拉取样本的官方医疗表</h3>
+          <p class="panel-subtitle" id="offDetailMeta" style="margin-bottom:12px;">展示真实字段结构、静态 *** 掩码率、空值率与前 5 行官方预览</p>
+          <div id="offDetailBody"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 2: 接入与合规中心 -->
     <section id="tab-integration" class="tab-panel">
       <div class="integration-grid">
@@ -290,6 +326,90 @@
         <button class="modal-close" id="closeEvidenceModal" aria-label="关闭">✕</button>
       </div>
       <div class="modal-body" id="evidenceModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 数据研究、改造与分歧纪要弹窗 -->
+  <div class="modal-backdrop hidden" id="researchModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow">DATA RESEARCH, GOVERNANCE CHANGES &amp; DISAGREEMENTS · NO.5</div>
+          <h3 class="modal-title">公共数据研究范围、工程改造与核心分歧纪要</h3>
+        </div>
+        <button class="modal-close" id="closeResearchModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body research-body">
+        <div class="research-section">
+          <div class="research-sec-head">
+            <span class="research-step">01</span>
+            <h4>我们参与并研究了哪些官方公共数据</h4>
+          </div>
+          <p class="research-lead">基于赛事官方平台 <code>https://hzdata.coze.site</code> 全量 <strong>23,897</strong> 张公共数据目录，团队对前 3,000 条目录执行并发检索，筛出 <strong>162</strong> 张医疗健康相关表，并深度下载体检了浙江省卫生健康委 <strong>5</strong> 张核心受限开放表（<code>openType=B</code>，累计超 <strong>17 亿</strong> 行）：</p>
+          <table class="data-table">
+            <thead>
+              <tr><th>官方编码 (sourceCode)</th><th>表名（浙江省卫健委）</th><th>数据量</th><th>静态掩码率</th><th>空值率</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>S330000TAB0220240826000008</code></td><td>浙江省公立医院门（急）诊病历信息</td><td>13.75 亿</td><td class="text-danger">63.6%</td><td>0.0%</td></tr>
+              <tr><td><code>S330000TAB0220231130000001</code></td><td>家庭医生签约信息</td><td>1.34 亿</td><td class="text-danger">61.9%</td><td>0.0%</td></tr>
+              <tr><td><code>S330000TAB0220220510000001</code></td><td>浙江省预防接种证</td><td>8,109 万</td><td class="text-danger">50.0%</td><td>0.0%</td></tr>
+              <tr><td><code>S330000TAB0220231007000001</code></td><td>门诊就诊训练信息</td><td>7,511 万</td><td>25.0%</td><td class="text-danger">50.0%</td></tr>
+              <tr><td><code>S330000TAB0220240826000005</code></td><td>浙江省公立医院出院记录信息</td><td>3,308 万</td><td class="text-danger">63.6%</td><td>0.0%</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="research-section">
+          <div class="research-sec-head">
+            <span class="research-step">02</span>
+            <h4>基于这些官方数据，我们做了哪些工程改造</h4>
+          </div>
+          <div class="change-grid">
+            <div class="change-card">
+              <div class="change-title">检索与调度层改造</div>
+              <p>实测官方 <code>/api/tables</code> 未对 <code>keyword</code> 搜索参数生效；我们构建了<strong>语义路由 + 本地 SQLite 双模容灾引擎</strong>，按医疗主题与行政区秒级精准路由，兼顾实时透传与路演高可用。</p>
+            </div>
+            <div class="change-card">
+              <div class="change-title">入口合规与脱敏层改造</div>
+              <p>原生映射官方 <code>openType</code>（A/B）分级策略，拦截 <code>SELECT *</code> 全表导出与写操作，对手机号、联系人姓名、精确门牌号执行代码级动态脱敏，实现“明细不出域、聚合可计算”。</p>
+            </div>
+            <div class="change-card">
+              <div class="change-title">出口防幻觉与溯源层改造</div>
+              <p>将大模型回答拆解为原子声明回查受限 SQL，精准拦截数字与实体幻觉；对高空值/缺失字段触发诚实拒答，并附带 <code>SHA-256</code> 证据溯源胶囊与标准 MCP 协议。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="research-section">
+          <div class="research-sec-head">
+            <span class="research-step">03</span>
+            <h4>我们对现有公共数据存在的 3 处核心分歧（批判与立场）</h4>
+          </div>
+          <div class="disagreement-list">
+            <div class="disagreement-item">
+              <div class="disagreement-title">分歧一：「一刀切静态 *** 掩码」vs「可用不可见的受限聚合」</div>
+              <p><strong>现状问题：</strong>省卫健委 4 张核心医疗表 50.0%–63.6% 单元格被静默打码为 <code>***</code>（含科室、诊断名称等），虽保底了安全，却让 AI 无法统计分析，反而诱发模型对占位符瞎猜。</p>
+              <p><strong>团队立场：</strong>安全不应以牺牲可用性为代价，应通过 TrustGate 类前置网关提供受限聚合查询（<code>COUNT/AVG/GROUP BY</code>），在保护个人明细的前提下释放数据价值。</p>
+            </div>
+            <div class="disagreement-item">
+              <div class="disagreement-title">分歧二：「重数据入库量」vs「AI 场景的字段完整性与时效底线」</div>
+              <p><strong>现状问题：</strong><code>S330000TAB0220231007000001</code>（7,511 万行门诊就诊训练信息）中 <code>扩展字段</code> 与 <code>数据汇聚时间</code> 100% 为空（整表空值率 50.0%），缺乏时效标注易误导医疗决策。</p>
+              <p><strong>团队立场：</strong>公共数据目录应强制披露字段空值率与最近更新时间元数据；面对缺失口径，网关必须坚持“宁可拒答、绝不脑补”。</p>
+            </div>
+            <div class="disagreement-item">
+              <div class="disagreement-title">分歧三：「目录静态罗列开放」vs「面向 Agent 的标准协议接入（MCP）」</div>
+              <p><strong>现状问题：</strong>23,897 张表缺乏行业标签过滤与有效关键词接口，普通 AI 开发者与智能体接入门槛极高。</p>
+              <p><strong>团队立场：</strong>数据交易所与开放平台应配套标准 MCP 协议与统一审计凭证，让公共数据真正成为 AI 即插即用的可信生产要素。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="research-footer">
+          <span style="font-size:12px;color:#64748b;">以上分歧与实测数据已同步写入《公共数据应用建议》，支持在“接入与合规中心”一键导出。</span>
+          <button class="btn-primary" id="jumpToOfficialBtn" type="button" style="height:34px;">查看 162 张官方表实测体检 →</button>
+        </div>
+      </div>
     </div>
   </div>
 

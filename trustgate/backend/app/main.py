@@ -130,6 +130,18 @@ async def get_catalog(
     }
 
 
+@app.get("/api/official-medical")
+def get_official_medical_catalog() -> Dict[str, Any]:
+    import json
+    from .config import DATA_DIR
+
+    path = DATA_DIR / "official_medical_catalog.json"
+    if not path.exists():
+        return {"source_platform": HZDATA_BASE_URL, "total_medical_found": 0, "downloaded_sample_count": 0, "tables": []}
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
 @app.post("/api/verify")
 def verify_query(req: VerifyRequest) -> Dict[str, Any]:
     return run_verification(

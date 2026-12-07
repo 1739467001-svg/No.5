@@ -36,6 +36,9 @@
         renderIntegrationSnippets();
         refreshSuggestionCount();
       }
+      if (target === "official") {
+        loadOfficialMedical();
+      }
     });
   });
 
@@ -80,6 +83,22 @@
   });
   $("#evidenceModal").addEventListener("click", (e) => {
     if (e.target.id === "evidenceModal") $("#evidenceModal").classList.add("hidden");
+  });
+
+  // 数据研究与分歧纪要弹窗控制
+  $("#openResearchModalBtn").addEventListener("click", () => {
+    $("#researchModal").classList.remove("hidden");
+  });
+  $("#closeResearchModal").addEventListener("click", () => {
+    $("#researchModal").classList.add("hidden");
+  });
+  $("#researchModal").addEventListener("click", (e) => {
+    if (e.target.id === "researchModal") $("#researchModal").classList.add("hidden");
+  });
+  $("#jumpToOfficialBtn").addEventListener("click", () => {
+    $("#researchModal").classList.add("hidden");
+    const tabBtn = $('.nav-tab[data-tab="official"]');
+    if (tabBtn) tabBtn.click();
   });
 
   async function initApp() {
@@ -478,6 +497,101 @@
     } catch (err) {
       box.innerHTML = "<div class='sandbox-blocked'>沙箱请求异常，请确认服务正常运行</div>";
     }
+  }
+
+  let officialLoaded = false;
+  let officialTables = [];
+
+  function formatRowCount(n) {
+    if (!n && n !== 0) return "-";
+    if (n >= 1e8) return (n / 1e8).toFixed(2) + " 亿";
+    if (n >= 1e4) return (n / 1e4).toFixed(1) + " 万";
+    return String(n);
+  }
+
+  async function loadOfficialMedical() {
+    if (officialLoaded) return;
+    try {
+      const res = await fetch("/api/official-medical");
+      const data = await res.json();
+      officialLoaded = true;
+      officialTables = data.tables || [];
+      $("#officialSummaryText").textContent =
+        `已从 ${data.source_platform} 筛出 ${data.total_medical_found} 张医疗健康相关表，深度体检浙江省卫健委 ${data.downloaded_sample_count} 张核心受限开放表（openType=B）`;
+
+      const tbody = $("#officialTableList tbody");
+      tbody.innerHTML = officialTables
+        .map(
+          (t, i) => `
+          <tr class="${t.has_sample ? "official-row-clickable" : ""}" data-off-idx="${i}">
+            <td><strong>${escapeHtml(t.title)}</strong><div style="font-size:11px;color:#64748b;"><code>${escapeHtml(t.sourceCode)}</code></div></td>
+            <td>${escapeHtml((t.provider || "").replace("省政府机构/", ""))}</td>
+            <td><code>${escapeHtml(t.openType || "-")}</code></td>
+            <td>${formatRowCount(t.dataCount)}</td>
+            <td>${t.has_sample ? '<span class="tag-verified">已体检</span>' : '<span style="color:#94a3b8;font-size:11px;">目录</span>'}</td>
+          </tr>`
+        )
+        .join("");
+
+      $$("#officialTableList tbody tr[data-off-idx]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const item = officialTables[Number(tr.dataset.offIdx)];
+          if (!item?.has_sample) return;
+          $$("#officialTableList tbody tr").forEach((r) => r.classList.remove("official-row-active"));
+          tr.classList.add("official-row-active");
+          renderOfficialDetail(item);
+        });
+      });
+
+      const firstWithSample = officialTables.findIndex((t) => t.has_sample);
+      if (firstWithSample >= 0) {
+        const firstTr = $(`#officialTableList tbody tr[data-off-idx="${firstWithSample}"]`);
+        if (firstTr) firstTr.classList.add("official-row-active");
+        renderOfficialDetail(officialTables[firstWithSample]);
+      }
+    } catch (err) {
+      showToast("加载官方医疗目录失败");
+    }
+  }
+
+  function renderOfficialDetail(item) {
+    const s = item.sample;
+    $("#offDetailTitle").textContent = item.title;
+    $("#offDetailMeta").textContent = `官方编码：${item.sourceCode} ｜ 提供方：${item.provider} ｜ 数据总量：${Number(item.dataCount || 0).toLocaleString()} 行 ｜ openType=${item.openType}`;
+
+    const showCols = s.headers.slice(0, 6);
+    const rowsHtml = s.preview_rows
+      .map(
+        (r) =>
+          `<tr>${showCols
+            .map((_, idx) => {
+              const v = r[idx];
+              if (v === null || v === "") return `<td style="color:#92400e;background:#fffbeb;">NULL</td>`;
+              if (String(v).includes("*")) return `<td style="color:#b91c1c;background:#fef2f2;">${escapeHtml(v)}</td>`;
+              return `<td>${escapeHtml(v)}</td>`;
+            })
+            .join("")}</tr>`
+      )
+      .join("");
+
+    $("#offDetailBody").innerHTML = `
+      <div class="metric-strip" style="border:1px solid #e2e8f0;border-radius:4px;margin-bottom:12px;">
+        <div class="metric-item"><span class="metric-label">字段总数</span><span class="metric-val primary">${s.headers.length} 列</span></div>
+        <div class="metric-item"><span class="metric-label">静态 *** 掩码率</span><span class="metric-val danger">${s.masked_cell_rate}%</span></div>
+        <div class="metric-item"><span class="metric-label">字段空值率</span><span class="metric-val ${s.null_cell_rate > 0 ? "danger" : ""}">${s.null_cell_rate}%</span></div>
+      </div>
+      <div style="font-size:12px;color:#475569;margin-bottom:10px;">
+        <strong>被静态打码字段（${s.masked_columns.length} 列）：</strong>${escapeHtml(s.masked_columns.join("、") || "无")}<br/>
+        <strong>检出空值字段（${s.null_columns.length} 列）：</strong><span style="color:${s.null_columns.length > 0 ? "#b91c1c" : "#475569"};">${escapeHtml(s.null_columns.join("、") || "无")}</span>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:#1e293b;margin-bottom:6px;">官方前 5 行真实预览（展示前 6 列，红底为静态掩码、黄底为空值）</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr>${showCols.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
   }
 
   initApp();
